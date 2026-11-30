@@ -80,6 +80,7 @@ powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -All
 - توسيع `data/catalog.json` إلى 147 أداة ومشروع GitHub فريد مع توثيق التريكات المقتبسة وقسم `dead_or_moved`.
 - إعادة بناء `skills/prompt-cowboy/` بالكامل بنظام 7 مراحل مزدوج (`editor` + `generator` + `catalog`) مع إعدادات مرنة، محاور تكيفية، موجّه هياكل البرومبت، مصفوفة التريكات، وذاكرة ومكتبة محلية بموافقة المستخدم.
 - إضافة المحرك الحتمي `scripts/cowboy.py` ومثبّتات `install.ps1` و`install.sh` والبرومبت المحمول ودليل المنصات و`.gitignore` و`CONTRIBUTING.md`.
+- إضافة روابط المستودع الرسمي والاستنساخ السريع على GitHub وتجهيز ملفات التشغيل للوكلاء الخارجيين.
 
 ## الملفات الجديدة
 - `data/sources/bridge-round-summary.md`
@@ -112,3 +113,10 @@ powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -All
 | #102 | [Database] | وجود مدقق حتمي سريع (verify) يمنع تكرار المعرّفات وتسرب البيانات الممنوعة قبل النشر على GitHub | ضمان جودة catalog.json وsettings.json آلياً |
 | #103 | [Prompt]   | فصل المحادثة (فك اللخبطة + جبهة الأسئلة + بوابة التوقف) عن التنفيذ أو الإخراج يجمع قوة المحرر مع دقة Prompt Cowboy | تحقيق تغطية 360° بدون تعديلات عمياء |
 ```
+
+
+## روابط المستودع الرسمي والاستنساخ السريع
+- **رابط المستودع:** `https://github.com/wewe00220033/prompt-cowboy-360`
+- **أمر الاستنساخ:** `git clone https://github.com/wewe00220033/prompt-cowboy-360.git`
+- **رابط مباشر لملف المهارة (`SKILL.md`):** `https://raw.githubusercontent.com/wewe00220033/prompt-cowboy-360/main/skills/prompt-cowboy/SKILL.md`
+- **رابط مباشر للبرومبت المحمول (`STANDALONE-COWBOY-PROMPT.md`):** `https://raw.githubusercontent.com/wewe00220033/prompt-cowboy-360/main/prompts/STANDALONE-COWBOY-PROMPT.md`
