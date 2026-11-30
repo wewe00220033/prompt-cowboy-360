@@ -14,11 +14,10 @@
     "default_license": "MIT",
     "prefer_phased_core_first": true
   },
-  "learned_axes": [],
   "standing_prohibitions": [
     "Never read or modify protected_paths from settings.json",
     "Never display or mention monetary prices in catalog lookups",
-    "Never execute edits before explicit confirm_words approval"
+    "Never execute file edits or mutating commands before explicit confirm_words approval in editor mode"
   ],
-  "notes": "Updated ONLY when user confirms with save_words. Never store API keys, tokens, or secrets here."
+  "notes": "Baseline read-only defaults. Learned preferences are written to memory/learned.json on explicit save_words; optional private overrides live in memory/user-profile.local.json."
 }

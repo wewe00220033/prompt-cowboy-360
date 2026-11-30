@@ -20,11 +20,9 @@ __pycache__/
 # scripts/cowboy.py asserts this file is NOT tracked by git.
 data/sources/prompt-cowboy--5.md
 
-# --- Private user data ---
-# Learned axes and personal templates are written only on an explicit
-# save_words confirmation.
-skills/prompt-cowboy/memory/learned.json
-skills/prompt-cowboy/library/user-templates/
-
-# Optional private user overrides
+# --- Shared tracked memory & templates ---
+# skills/prompt-cowboy/memory/learned.json and library/user-templates/ are
+# intentionally tracked across local editors and GitHub, and guarded by
+# Zero-Secret & PII Gate inside scripts/cowboy.py verify.
+# Optional local-only private overrides stay untracked:
 skills/prompt-cowboy/memory/user-profile.local.json

@@ -1,0 +1,5 @@
+{
+  "schema_version": "1.0",
+  "learned_axes": [],
+  "notes": "Shared tracked store across local editors and GitHub. Updated only on explicit save_words; guarded by Zero-Secret & PII Gate (never store tokens, passwords, or emails)."
+}
