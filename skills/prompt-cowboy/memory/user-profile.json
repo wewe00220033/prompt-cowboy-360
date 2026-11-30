@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "owner": "local-user",
+  "communication": {
+    "dialect": "ar-EG",
+    "keep_technical_terms_english": true,
+    "concise_bullets_only": true,
+    "no_markdown_tables_in_chat": true
+  },
+  "engineering_defaults": {
+    "config_driven_no_hardcoding": true,
+    "single_source_of_truth": true,
+    "exclude_prices": true,
+    "default_license": "MIT",
+    "prefer_phased_core_first": true
+  },
+  "learned_axes": [],
+  "standing_prohibitions": [
+    "Never read or modify protected_paths from settings.json",
+    "Never display or mention monetary prices in catalog lookups",
+    "Never execute edits before explicit confirm_words approval"
+  ],
+  "notes": "Updated ONLY when user confirms with save_words. Never store API keys, tokens, or secrets here."
+}

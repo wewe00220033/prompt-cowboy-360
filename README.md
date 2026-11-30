@@ -1,0 +1,114 @@
+# Prompt Cowboy Research
+
+مجموعة بحث ومهارة (Skill) واحدة، مصممة لتكون قابلة للرفع على GitHub.
+
+## المحتوى
+- `data/catalog.json`: قاعدة بيانات واحدة لكل الأدوات والمشاريع (من غير أسعار). أي إضافة تتم هنا فقط.
+- `data/sources/`: المصادر الأصلية (التقرير، ونتائج فحص الروابط، وقائمة الروابط).
+- `skills/prompt-cowboy/`: الـ Skill نفسها.
+  - `SKILL.md`: سير العمل (فهم، فحص المشروع، أسئلة بخيارات، تأكيد، تنفيذ).
+  - `settings.json`: إعدادات قابلة للتعديل (عدد الأسئلة، كلمات التأكيد).
+  - `references/question-bank.md`: بنك الأسئلة مع الخيار الموصى به.
+- `LICENSE`: ترخيص MIT.
+
+## قواعد التصميم
+- مصدر واحد للحقيقة: لا تكرار للبيانات.
+- الإعدادات في ملف منفصل، ولا قيم ثابتة داخل التعليمات.
+- التعديل يتم بإضافة سطر أو تغيير قيمة، من غير إعادة كتابة.
+
+## التشغيل
+انسخ مجلد `skills/prompt-cowboy` إلى مجلد Skills عند الأداة اللي بتستخدمها (مثل `.claude/skills/` في Claude Code)، أو اقرأ `SKILL.md` مباشرة.
+
+## الرفع على GitHub (بعد الاكتمال)
+1. راجع `catalog.json` وتأكد إن كل `status` صحيح.
+2. شغّل `git init` داخل هذا المجلد.
+3. `git add .` ثم `git commit -m "Initial release"`.
+4. أنشئ مستودعًا جديدًا على GitHub وانسخ رابطه، ثم `git remote add origin <URL>` و`git push -u origin main`.
+
+## سجل التغييرات
+- 2026-11-29: إنشاء المجموعة الأولى: قاعدة بيانات الأدوات، والـ Skill، وبنك الأسئلة، والترخيص.
+
+## ملاحظات
+- حالة الروابط `unverified` تعني إنها من التقرير ولم تُفحص مباشرة بعد.
+- ترخيص MIT مكتوب باسم `zizo0022sasa`، ويمكن تغييره قبل النشر.
+
+
+---
+
+## 🚀 ترقية المنظومة الشاملة — Prompt Cowboy 360° (`Dual-Mode + Zero-Prices + Multi-Platform`)
+
+مبني على دمج أفضل الميكانيزمات من `Prompt Cowboy` و8 مشاريع مفتوحة المصدر (`severity1/claude-code-prompt-improver`، `mattpocock/skills`، `usetemi/skills`، `obra/superpowers`، `ckelsoe/prompt-architect`، `Heiwa-sec/prompt-smith`، `voyager-crew/voyager`، `unramble/AudioPen`).
+
+### المميزات الأساسية الجديدة
+- **الوضع المزدوج (`Dual Mode`):**
+  - `editor`: يفحص مشروعك محلياً (`Read-Only`) قبل طرح أي سؤال، فيطلع الاختيارات من ملفات مشروعك الفعلية ويمنع أي تعديل قبل موافقتك بكلمة التأكيد.
+  - `generator`: يحوّل الفكرة الخام أو تفريغ الفويس إلى برومبت محمول مكتفي ذاتياً (`Portable Super-Prompt`) + بطاقة سياق لأي ذكاء اصطناعي خارجي.
+  - `catalog`: استعلام وبحث داخل `data/catalog.json` (147 أداة ومستودع GitHub + 12 رابط متوقف/منقول) بدون أي أسعار.
+- **فك لخبطة الفويس والكلام العامي:** فرز الكلام المشوش إلى: مؤكد + استنتاج مبدئي للتأكيد + الوضع المختار.
+- **الذاكرة والمكتبة المحلية بموافقتك (`Opt-In Self-Evolution`):**
+  - `skills/prompt-cowboy/memory/user-profile.json`: تفضيلاتك الهندسية والأسلوبية.
+  - `skills/prompt-cowboy/library/`: فهرس وقوالب جاهزة (`feature-spec-360`، `bug-root-cause`، `portable-super-prompt`).
+- **فحص حتمي ومثبّت لكل المحررات:**
+  - `scripts/cowboy.py`: للتحقق الآلي (`verify`) والإحصائيات (`stats`) والبحث (`search`) وعرض القوالب (`library`).
+  - `scripts/install.ps1` و`scripts/install.sh`: تثبيت آمن ومستقل على Antigravity وOpenCode وClaude Code.
+  - `prompts/STANDALONE-COWBOY-PROMPT.md`: نسخة جاهزة للنسخ واللصق في شات الويب.
+  - `platforms/README.md`: دليل الإعداد لكل منصة.
+
+### أوامر سريعة
+```powershell
+# فحص سلامة البيانات والأسعار والمسارات
+python -X utf8 scripts/cowboy.py verify
+
+# إحصائيات الكتالوج
+python -X utf8 scripts/cowboy.py stats
+
+# البحث عن مشاريع مفتوحة المصدر تسأل قبل التنفيذ
+python -X utf8 scripts/cowboy.py search clarify --asks yes --oss yes
+
+# التثبيت في Antigravity (Windows)
+powershell -ExecutionPolicy Bypass -File scripts/install.ps1
+
+# التثبيت في Antigravity + OpenCode + Claude Code
+powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -All
+```
+
+---
+
+## سجل الإنجازات
+- تأسيس النسخة الأولية للبحث وقاعدة البيانات الأولية وترخيص MIT.
+- تنقية المصادر بالكامل من الأسعار وتنظيف `_all_urls.txt` وإضافة ملخص جولة التأسيس والرؤية في `data/sources/bridge-round-summary.md`.
+- توسيع `data/catalog.json` إلى 147 أداة ومشروع GitHub فريد مع توثيق التريكات المقتبسة وقسم `dead_or_moved`.
+- إعادة بناء `skills/prompt-cowboy/` بالكامل بنظام 7 مراحل مزدوج (`editor` + `generator` + `catalog`) مع إعدادات مرنة، محاور تكيفية، موجّه هياكل البرومبت، مصفوفة التريكات، وذاكرة ومكتبة محلية بموافقة المستخدم.
+- إضافة المحرك الحتمي `scripts/cowboy.py` ومثبّتات `install.ps1` و`install.sh` والبرومبت المحمول ودليل المنصات و`.gitignore` و`CONTRIBUTING.md`.
+
+## الملفات الجديدة
+- `data/sources/bridge-round-summary.md`
+- `skills/prompt-cowboy/references/frameworks-router.md`
+- `skills/prompt-cowboy/references/trick-matrix.md`
+- `skills/prompt-cowboy/memory/user-profile.json`
+- `skills/prompt-cowboy/library/index.json`
+- `skills/prompt-cowboy/library/templates/feature-spec-360.md`
+- `skills/prompt-cowboy/library/templates/bug-root-cause.md`
+- `skills/prompt-cowboy/library/templates/portable-super-prompt.md`
+- `prompts/STANDALONE-COWBOY-PROMPT.md`
+- `platforms/README.md`
+- `scripts/cowboy.py`
+- `scripts/install.ps1`
+- `scripts/install.sh`
+- `CONTRIBUTING.md`
+- `.gitignore`
+
+## سجل المشاكل
+```text
+| #101 | [Database] | تكرار id: get-prompt-ai في catalog.json ونقص 65 مشروع GitHub | تضاعف السجل عند الفهرسة وغياب أهم المستودعات عن البحث | الدمج التراكمي بدون فحص تفرد المعرّف | توحيد get-prompt-ai وتوسيع الكتالوج إلى 147 أداة فريدة مع فحص آلي في cowboy.py | تم الحل |
+| #102 | [Config]   | تداخل محفزات SKILL.md مع مهارة 00-lock360-zero-gaps | تفعيل غير مقصود عند كتابة "قفّل 360" أو كلمة "برومبت" لوحدها | استخدام كلمات مفتاحية عامة جداً في frontmatter | تخصيص محفزات مميزة (/cowboy، برومبت كاوبوي، اسألني الأول، فك اللخبطة) | تم الحل |
+| #103 | [Config]   | كسر مسار ../../data/catalog.json عند التثبيت المستقل في ~/.gemini/config/skills | فشل العثور على الكتالوج خارج مجلد المستودع | الاعتماد على مسار نسبي واحد داخل الريبو فقط | دعم catalog_candidates في settings.json ونسخ catalog.json مع المهارة عبر المثبّت | تم الحل |
+| #104 | [Config]   | تسرب أسعار وروابط تسعير في ملفات المصادر والروابط | ظهور أرقام دولار وروابط صفحات التسعير عكس طلب المستخدم | نقل نص البحث الأولي مباشرة بدون فلترة | تنظيف verification-report.md و_all_urls.txt وإضافة بوابة فحص الصفر-أسعار في verify | تم الحل |
+```
+
+## دروس مستفادة
+```text
+| #101 | [Config]   | حزمة المهارة المثبتة عالمياً يجب أن تكون مكتفية ذاتياً عبر قائمة مسارات بديلة (candidates) ونسخ بياناتها معها في التثبيت | منع كسر المسارات النسبية خارج مجلد الريبو |
+| #102 | [Database] | وجود مدقق حتمي سريع (verify) يمنع تكرار المعرّفات وتسرب البيانات الممنوعة قبل النشر على GitHub | ضمان جودة catalog.json وsettings.json آلياً |
+| #103 | [Prompt]   | فصل المحادثة (فك اللخبطة + جبهة الأسئلة + بوابة التوقف) عن التنفيذ أو الإخراج يجمع قوة المحرر مع دقة Prompt Cowboy | تحقيق تغطية 360° بدون تعديلات عمياء |
+```

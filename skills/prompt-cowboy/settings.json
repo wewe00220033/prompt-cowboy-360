@@ -1,0 +1,65 @@
+{
+  "version": "1.0.0",
+  "language": "ar-EG",
+  "default_mode": "auto",
+  "modes": ["editor", "generator", "catalog"],
+  "max_questions_per_round": 4,
+  "options_per_question": {
+    "min": 2,
+    "max": 4
+  },
+  "recommended_tag": "(Recommended)",
+  "unknown_placeholder_format": "[مطلوب تحديده: {field}]",
+  "scan_project_first": true,
+  "restate_before_questions": true,
+  "hard_gate_before_action": true,
+  "never_invent_facts": true,
+  "forbid_markdown_tables_in_chat": true,
+  "confirm_words": [
+    "نفذ",
+    "نفّذ",
+    "نفذ يا باشا",
+    "نفّذ يا باشا",
+    "اعتمد",
+    "تمام نفذ",
+    "توكل على الله",
+    "اعمل",
+    "go"
+  ],
+  "accept_recommended_words": [
+    "الموصى بيه",
+    "اعتمد الموصى",
+    "الأول في كله",
+    "تمام كله",
+    "اختار انت",
+    "نعم"
+  ],
+  "skip_interview_words": [
+    "تخطى الأسئلة",
+    "نفذ على طول بافتراضاتك",
+    "skip questions"
+  ],
+  "save_words": [
+    "احفظ",
+    "احفظ في الكاوبوي",
+    "سجل في المكتبة",
+    "/cowboy-save",
+    "save"
+  ],
+  "protected_paths": [
+    ".agents/memory/CHANGELOG_DECISIONS.md",
+    ".agents/memory/00-EXAMPLES.md",
+    "desktop.ini"
+  ],
+  "paths": {
+    "profile": "./memory/user-profile.json",
+    "library_index": "./library/index.json",
+    "question_bank": "./references/question-bank.md",
+    "frameworks_router": "./references/frameworks-router.md",
+    "trick_matrix": "./references/trick-matrix.md",
+    "catalog_candidates": [
+      "./data/catalog.json",
+      "../../data/catalog.json"
+    ]
+  }
+}

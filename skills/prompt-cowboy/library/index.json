@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "templates": [
+    {
+      "id": "feature-spec-360",
+      "title": "تطوير ميزة برمجية متكاملة داخل المشروع",
+      "mode": "editor",
+      "file": "./templates/feature-spec-360.md",
+      "triggers": ["ميزة جديدة", "feature", "بناء نظام", "تعديل مشروع"]
+    },
+    {
+      "id": "bug-root-cause",
+      "title": "تشخيص وإصلاح عطل من الجذور بدون آثار جانبية",
+      "mode": "editor",
+      "file": "./templates/bug-root-cause.md",
+      "triggers": ["عطل", "مشكلة", "bug", "error", "إصلاح"]
+    },
+    {
+      "id": "portable-super-prompt",
+      "title": "قالب برومبت محمول مكتفي ذاتياً لأي نموذج خارجي",
+      "mode": "generator",
+      "file": "./templates/portable-super-prompt.md",
+      "triggers": ["برومبت", "prompt", "نموذج خارجي", "chatgpt", "claude"]
+    }
+  ]
+}

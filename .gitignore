@@ -1,0 +1,30 @@
+# OS & Editor noise
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Backups & temp files
+*.bak
+*.bak.*
+*.tmp*
+.backups/
+
+# --- Price-free repository rule ---
+# Verbatim upstream capture: it carries 112 price strings copied from the
+# original gist, so it stays a LOCAL reference only.
+# scripts/cowboy.py asserts this file is NOT tracked by git.
+data/sources/prompt-cowboy--5.md
+
+# --- Private user data ---
+# Learned axes and personal templates are written only on an explicit
+# save_words confirmation.
+skills/prompt-cowboy/memory/learned.json
+skills/prompt-cowboy/library/user-templates/
+
+# Optional private user overrides
+skills/prompt-cowboy/memory/user-profile.local.json
