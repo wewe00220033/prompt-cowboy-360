@@ -19,7 +19,16 @@ ALLOWED_ENUMS = {
     "oss": {"yes", "no", "unknown"},
 }
 
-PRICE_PATTERN = re.compile(r"\$\s*\d[\d,\.]*|/pricing\b|\bUSD\s*\d")
+PRICE_PATTERN = re.compile(
+    r"\$\s*\d[\d,.]*"
+    r"|€\s*\d|\d\s*€"
+    r"|£\s*\d|\d\s*£"
+    r"|\bUSD\s*\d|\b\d+\s*USD\b"
+    r"|\bEUR\s*\d|\b\d+\s*EUR\b"
+    r"|/pricing\b"
+    r"|\b\d+[.,]\d{2}\b"
+    r"|\b\d+\s*/\s*month\b"
+)
 
 
 def detect_layout(script_path: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
@@ -176,6 +185,19 @@ def cmd_verify(root: pathlib.Path, skill_dir: pathlib.Path) -> int:
         gi = root / ".gitignore"
         if not gi.is_file() or gist_rel not in gi.read_text(encoding="utf-8"):
             errors.append("Gist archive exists but is not listed in .gitignore")
+
+    # Personal save targets must stay gitignored (privacy rule, repo layout only)
+    gi_path = root / ".gitignore"
+    if gi_path.is_file():
+        gi_text = gi_path.read_text(encoding="utf-8")
+        for key in ("save_profile", "save_templates"):
+            rel = paths_cfg.get(key)
+            if not rel:
+                errors.append(f"settings.json missing paths.{key}")
+                continue
+            tail = rel[2:] if rel.startswith("./") else rel
+            if tail not in gi_text and f"skills/prompt-cowboy/{tail}" not in gi_text:
+                errors.append(f"paths.{key} ({rel}) is not listed in .gitignore")
 
     if errors:
         print("[FAIL] Verification failed:")

@@ -53,6 +53,8 @@
   ],
   "paths": {
     "profile": "./memory/user-profile.json",
+    "save_profile": "./memory/learned.json",
+    "save_templates": "./library/user-templates/",
     "library_index": "./library/index.json",
     "question_bank": "./references/question-bank.md",
     "frameworks_router": "./references/frameworks-router.md",

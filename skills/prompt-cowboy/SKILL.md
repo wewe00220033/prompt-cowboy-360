@@ -76,7 +76,7 @@ Ask the user to reply with any word in `confirm_words` (`نفّذ`, `نفذ يا
 At the end of a successful run, offer a single 1-line opt-in prompt:
 > تحب أحفظ أسلوبك أو القالب ده في ذاكرة الكاوبوي المحلية عشان المرات الجاية؟ لو أيوة قول: `احفظ` أو `/cowboy-save`.
 
-- Write to `paths.profile` or `library/` **ONLY** when the user explicitly replies with one of `save_words`.
+- Write **ONLY** when the user explicitly replies with one of `save_words`, and write **only** to the gitignored save targets from `settings.json`: `paths.save_profile` (learned axes) and `paths.save_templates` (personal templates) — create them if missing. Never write personal data into tracked files (`memory/user-profile.json`, `library/index.json`, `library/templates/`).
 - Never store API keys, tokens, passwords, or private secrets inside `memory/` or `library/`.
 
 ---
