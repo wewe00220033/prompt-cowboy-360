@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "language": "ar-EG",
   "default_mode": "auto",
   "modes": ["editor", "generator", "catalog"],
@@ -12,7 +12,25 @@
   "unknown_placeholder_format": "[مطلوب تحديده: {field}]",
   "scan_project_first": true,
   "restate_before_questions": true,
-  "hard_gate_before_action": true,
+  "hard_gate_modes": ["editor"],
+  "generator_summary_before_prompt": true,
+  "max_blindspots_per_round": 1,
+  "catalog_min_tools": 135,
+  "scan_limits": {
+    "max_files": 12,
+    "max_lines_per_file": 400
+  },
+  "answer_closure": {
+    "max_reask_rounds": 2,
+    "unknown_words": [
+      "مش عارف",
+      "معرفش",
+      "لسه مش محدد",
+      "سيبها مفتوحة",
+      "not sure",
+      "unknown"
+    ]
+  },
   "never_invent_facts": true,
   "forbid_markdown_tables_in_chat": true,
   "confirm_words": [
@@ -53,12 +71,14 @@
   ],
   "paths": {
     "profile": "./memory/user-profile.json",
+    "profile_local": "./memory/user-profile.local.json",
     "save_profile": "./memory/learned.json",
     "save_templates": "./library/user-templates/",
     "library_index": "./library/index.json",
     "question_bank": "./references/question-bank.md",
     "frameworks_router": "./references/frameworks-router.md",
     "trick_matrix": "./references/trick-matrix.md",
+    "gist_archive": "data/sources/prompt-cowboy--5.md",
     "catalog_candidates": [
       "./data/catalog.json",
       "../../data/catalog.json"
