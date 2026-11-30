@@ -9,10 +9,13 @@
       "free": "yes | limited | trial | no | unknown",
       "oss": "yes | no | unknown",
       "status": "200 | redirect:<new-url> | timeout | 404 | unverified",
-      "trick": "optional string -- core mechanism/trick extracted from this tool/repo"
+      "trick": "optional string -- core mechanism/trick extracted from this tool/repo",
+      "aliases": "optional array of Arabic/English phonetic search aliases",
+      "migrated_from": "optional old hostname when URL migrated permanently",
+      "verified_at": "optional ISO date of live HTTP verification"
     },
     "sources": "Gist report prompt-cowboy--5.md, Bridge report summary, live HTTP checks in verification-report.md, and OSS source inspections",
-    "updated": "2026-11-29"
+    "updated": "2026-11-30"
   },
   "tools": [
     {
@@ -28,7 +31,14 @@
       "oss": "no",
       "status": "200",
       "note": "Reference product. Free tier unlimited on standard model. MCP at /api/mcp, /prompt command in Claude Code.",
-      "trick": "scope-ask-show-go flow + /prompt route-first library lookup + user writing-style profile"
+      "trick": "scope-ask-show-go flow + /prompt route-first library lookup + user writing-style profile",
+      "aliases": [
+        "برومبت كاوبوي",
+        "برومبت كوبوي",
+        "كاوبوي",
+        "كوبوي",
+        "promptcowboy"
+      ]
     },
     {
       "id": "promptpal",
@@ -41,9 +51,15 @@
       "claude": "mcp",
       "free": "limited",
       "oss": "no",
-      "status": "redirect:promptpal.app",
+      "status": "200",
       "note": "Asks only about missing info. Context Engine keeps tone and style. MCP for Claude, Cursor, Claude Code (paid plans). Chrome extension.",
-      "trick": "asks only for strictly missing info + Context Engine memory"
+      "trick": "asks only for strictly missing info + Context Engine memory",
+      "migrated_from": "promptpal.app",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "برومبت بال",
+        "prompt pal"
+      ]
     },
     {
       "id": "pretty-prompt",
@@ -58,7 +74,11 @@
       "oss": "no",
       "status": "200",
       "note": "Refine mode asks follow-up questions. Works inside ChatGPT, Claude, Gemini. MCP server.",
-      "trick": "Refine mode follow-up questions + saved Context auto-injection"
+      "trick": "Refine mode follow-up questions + saved Context auto-injection",
+      "aliases": [
+        "بريتي برومبت",
+        "prettyprompt"
+      ]
     },
     {
       "id": "velocity",
@@ -71,8 +91,10 @@
       "claude": "unknown",
       "free": "limited",
       "oss": "no",
-      "status": "redirect:thinkvelocity.in",
-      "note": "One-click optimizer with follow-up questions, Prompt Studio, library and memory. Domain moved."
+      "status": "200",
+      "note": "One-click optimizer with follow-up questions, Prompt Studio, library and memory. Domain moved.",
+      "migrated_from": "thinkvelocity.in",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "prompt-builder",
@@ -231,8 +253,9 @@
       "claude": "unknown",
       "free": "limited",
       "oss": "no",
-      "status": "unverified",
-      "note": "Adaptive interview before compiling a prompt. Taken from the report only; needs live check."
+      "status": "200",
+      "note": "Adaptive interview before compiling a prompt. Taken from the report only; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "chatprd",
@@ -315,8 +338,9 @@
       "claude": "extension",
       "free": "yes",
       "oss": "no",
-      "status": "unverified",
-      "note": "Structured input fields before sending. Custom profiles. Taken from the report; needs live check."
+      "status": "200",
+      "note": "Structured input fields before sending. Custom profiles. Taken from the report; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "taskade",
@@ -329,8 +353,9 @@
       "claude": "mcp",
       "free": "yes",
       "oss": "no",
-      "status": "unverified",
-      "note": "Official MCP server and SKILL.md. Persistent project memory. From the report; needs live check."
+      "status": "200",
+      "note": "Official MCP server and SKILL.md. Persistent project memory. From the report; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "langfuse",
@@ -581,8 +606,10 @@
       "claude": "none",
       "free": "unknown",
       "oss": "no",
-      "status": "redirect:promptly.fyi",
-      "note": "Listed in report."
+      "status": "200",
+      "note": "Listed in report.",
+      "migrated_from": "promptly.fyi",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "generateprompt",
@@ -637,8 +664,10 @@
       "claude": "none",
       "free": "yes",
       "oss": "no",
-      "status": "redirect:vibecodeprompts.dev",
-      "note": "600+ free prompts for Cursor, Lovable, Bolt, Claude Code."
+      "status": "200",
+      "note": "600+ free prompts for Cursor, Lovable, Bolt, Claude Code.",
+      "migrated_from": "vibecodeprompts.dev",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "prompts-chat",
@@ -665,8 +694,9 @@
       "claude": "none",
       "free": "yes",
       "oss": "yes",
-      "status": "unverified",
-      "note": "Report says 1,800+ prompts. Needs live check."
+      "status": "timeout",
+      "note": "Report says 1,800+ prompts. Needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "raycast",
@@ -679,8 +709,9 @@
       "claude": "mcp",
       "free": "yes",
       "oss": "no",
-      "status": "unverified",
-      "note": "Desktop app. AI commands with variables, Memory, Projects, Raycast MCP for Claude Code. From the report; needs live check."
+      "status": "200",
+      "note": "Desktop app. AI commands with variables, Memory, Projects, Raycast MCP for Claude Code. From the report; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "typingmind",
@@ -693,8 +724,9 @@
       "claude": "native",
       "free": "trial",
       "oss": "no",
-      "status": "unverified",
-      "note": "Custom agents, RAG knowledge bases, prompt library. From the report; needs live check."
+      "status": "200",
+      "note": "Custom agents, RAG knowledge bases, prompt library. From the report; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "vellum",
@@ -707,8 +739,9 @@
       "claude": "unknown",
       "free": "trial",
       "oss": "no",
-      "status": "unverified",
-      "note": "Personal assistant with deep memory. From the report; needs live check."
+      "status": "200",
+      "note": "Personal assistant with deep memory. From the report; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "dust",
@@ -721,8 +754,9 @@
       "claude": "native",
       "free": "trial",
       "oss": "no",
-      "status": "unverified",
-      "note": "Shared agents and skills connected to Notion, Slack, Drive, GitHub. From the report; needs live check."
+      "status": "200",
+      "note": "Shared agents and skills connected to Notion, Slack, Drive, GitHub. From the report; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "snack-prompt",
@@ -735,8 +769,9 @@
       "claude": "extension",
       "free": "yes",
       "oss": "no",
-      "status": "unverified",
-      "note": "Large library, agent creator, extension. From the report; needs live check."
+      "status": "200",
+      "note": "Large library, agent creator, extension. From the report; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "wispr-flow",
@@ -749,8 +784,14 @@
       "claude": "none",
       "free": "limited",
       "oss": "no",
-      "status": "unverified",
-      "note": "System-wide voice dictation that cleans speech into text. Use as raw input before Prompt Cowboy."
+      "status": "200",
+      "note": "System-wide voice dictation that cleans speech into text. Use as raw input before Prompt Cowboy.",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "ويسبر فلو",
+        "whisper flow",
+        "wisprflow"
+      ]
     },
     {
       "id": "audiopen",
@@ -763,8 +804,14 @@
       "claude": "none",
       "free": "limited",
       "oss": "no",
-      "status": "unverified",
-      "note": "Voice notes turned into organized text."
+      "status": "200",
+      "note": "Voice notes turned into organized text.",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "أوديو بن",
+        "اوديوبن",
+        "audio pen"
+      ]
     },
     {
       "id": "voicenotes",
@@ -777,8 +824,9 @@
       "claude": "none",
       "free": "yes",
       "oss": "no",
-      "status": "unverified",
-      "note": "Arabic and English voice to structured output with AI memory. From the report; needs live check."
+      "status": "200",
+      "note": "Arabic and English voice to structured output with AI memory. From the report; needs live check.",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-prompt-optimizer",
@@ -852,7 +900,12 @@
       "oss": "yes",
       "status": "200",
       "note": "Skills framework. Brainstorming skill extracts what the user wants through questions before any build. Coding focus. MIT.",
-      "trick": "brainstorming skill prevents implementation before design approval + concrete approach tradeoffs"
+      "trick": "brainstorming skill prevents implementation before design approval + concrete approach tradeoffs",
+      "aliases": [
+        "سوبر باورز",
+        "obra superpowers",
+        "brainstorming skill"
+      ]
     },
     {
       "id": "gh-clarify-ask-skill",
@@ -939,23 +992,10 @@
       "claude": "none",
       "free": "yes",
       "oss": "yes",
-      "status": "unverified",
+      "status": "200",
       "note": "Lyra prompt: paste into any chat to make it ask detailed questions first.",
-      "trick": "Lyra meta-prompt portable into any chat UI"
-    },
-    {
-      "id": "gh-arpit-optimizer",
-      "name": "Arpit-kale/Prompt-Optimizer",
-      "url": "https://github.com/Arpit-kale/Prompt-Optimizer",
-      "kind": "oss-app",
-      "asks": "yes",
-      "memory": "no",
-      "library": "no",
-      "claude": "none",
-      "free": "yes",
-      "oss": "yes",
-      "status": "unverified",
-      "note": "Interactive mode classifies the request, asks quick questions, scores the prompt before delivery."
+      "trick": "Lyra meta-prompt portable into any chat UI",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-spec-kit",
@@ -998,8 +1038,10 @@
       "claude": "mcp",
       "free": "yes",
       "oss": "yes",
-      "status": "redirect:task-master.dev",
-      "note": "Turns a PRD into tasks for coding agents via CLI and MCP. Starts from a finished document."
+      "status": "200",
+      "note": "Turns a PRD into tasks for coding agents via CLI and MCP. Starts from a finished document.",
+      "migrated_from": "task-master.dev",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-mattpocock-skills",
@@ -1014,7 +1056,13 @@
       "oss": "yes",
       "status": "200",
       "note": "Relentless interview along decision-tree frontier (grill-me/grilling), yes-accepts-recommended wording, codebase-first fact lookup, and spec synthesis (to-spec).",
-      "trick": "Decision tree frontier + yes-accepts-recommended phrasing + research facts via subagent instead of asking user"
+      "trick": "Decision tree frontier + yes-accepts-recommended phrasing + research facts via subagent instead of asking user",
+      "aliases": [
+        "مات بوكوك",
+        "grill-me",
+        "grill me",
+        "to-spec"
+      ]
     },
     {
       "id": "gh-prompt-smith",
@@ -1057,9 +1105,10 @@
       "claude": "skill",
       "free": "yes",
       "oss": "yes",
-      "status": "unverified",
+      "status": "200",
       "note": "Open-source prompt engineering skill/toolkit on GitHub.",
-      "trick": "Reusable skill packaging"
+      "trick": "Reusable skill packaging",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-prompto",
@@ -1072,9 +1121,10 @@
       "claude": "none",
       "free": "yes",
       "oss": "yes",
-      "status": "unverified",
+      "status": "200",
       "note": "Open-source prompt workflow and template organizer discovered in research.",
-      "trick": "Structured prompt workflow"
+      "trick": "Structured prompt workflow",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-prompt-alloy",
@@ -1087,9 +1137,10 @@
       "claude": "none",
       "free": "yes",
       "oss": "yes",
-      "status": "unverified",
+      "status": "200",
       "note": "Small open-source interactive prompt generator project on GitHub.",
-      "trick": "Interactive prompt refinement"
+      "trick": "Interactive prompt refinement",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-vibe-coder-prompt-builder",
@@ -1102,9 +1153,10 @@
       "claude": "none",
       "free": "yes",
       "oss": "yes",
-      "status": "unverified",
+      "status": "200",
       "note": "Open-source prompt builder targeting vibe-coding workflows (live preview on Vercel).",
-      "trick": "Task-oriented builder UI for coding agents"
+      "trick": "Task-oriented builder UI for coding agents",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-anthropics-skills",
@@ -1432,9 +1484,10 @@
       "claude": "extension",
       "free": "yes",
       "oss": "yes",
-      "status": "unverified",
+      "status": "200",
       "note": "Browser prompt library working inside AI chat interfaces.",
-      "trick": "Quick-insert local prompt library"
+      "trick": "Quick-insert local prompt library",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-ai-prompt-manager",
@@ -1447,9 +1500,10 @@
       "claude": "none",
       "free": "yes",
       "oss": "yes",
-      "status": "unverified",
+      "status": "200",
       "note": "Prompt manager with optional Notion synchronization.",
-      "trick": "External syncable prompt templates"
+      "trick": "External syncable prompt templates",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "gh-awesome-chatgpt-prompts",
@@ -1972,9 +2026,10 @@
       "claude": "none",
       "free": "limited",
       "oss": "no",
-      "status": "unverified",
+      "status": "200",
       "note": "Turns messy dictated thoughts into clear formatted text inside apps.",
-      "trick": "Filler-word removal + restatement"
+      "trick": "Filler-word removal + restatement",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "aquavoice",
@@ -1987,9 +2042,10 @@
       "claude": "none",
       "free": "limited",
       "oss": "no",
-      "status": "unverified",
+      "status": "200",
       "note": "Low-latency voice dictation tool for desktop.",
-      "trick": "Instant voice input"
+      "trick": "Instant voice input",
+      "verified_at": "2026-11-30"
     },
     {
       "id": "braingrid",
@@ -2050,21 +2106,6 @@
       "status": "200",
       "note": "Simple static open-source CRISPE framework form supporting Arabic input.",
       "trick": "Lightweight Arabic-friendly CRISPE form"
-    },
-    {
-      "id": "promptimize-ai",
-      "name": "Promptimize AI",
-      "url": "https://www.promptimizeai.com",
-      "kind": "extension",
-      "asks": "no",
-      "memory": "partial",
-      "library": "yes",
-      "claude": "none",
-      "free": "limited",
-      "oss": "no",
-      "status": "unverified",
-      "note": "Prompt refiner extension covered in the Bridge report.",
-      "trick": "One-click prompt sharpening"
     },
     {
       "id": "gh-prompt-eng-guide",
@@ -2170,68 +2211,303 @@
       "status": "200",
       "note": "Curated list of prompt engineering papers, tools, and guides.",
       "trick": "Research discovery index"
+    },
+    {
+      "id": "gh-humanlayer",
+      "name": "humanlayer/humanlayer",
+      "url": "https://github.com/humanlayer/humanlayer",
+      "kind": "oss-framework",
+      "asks": "yes",
+      "memory": "yes",
+      "library": "yes",
+      "claude": "skill",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "هيومان لاير",
+        "human layer",
+        "context engineering"
+      ],
+      "note": "معمارية وكلاء وهندسة سياق وموافقة بشرية صريحة (human-in-the-loop) للمهام البرمجية المعقدة في المستودعات الكبيرة.",
+      "trick": "Context-engineering research-plan-implement workflow + explicit human approval checkpoints"
+    },
+    {
+      "id": "gh-usetemi-skills",
+      "name": "usetemi/skills",
+      "url": "https://github.com/usetemi/skills",
+      "kind": "oss-skill",
+      "asks": "yes",
+      "memory": "partial",
+      "library": "no",
+      "claude": "skill",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "يوز تيمي",
+        "usetemi",
+        "ask-clarifying-questions"
+      ],
+      "note": "حزمة مهارات مفتوحة المصدر (MIT) لمساعدات الكود تتضمن نمط ask-clarifying-questions والاعتماد على الخيار الموصى به.",
+      "trick": "User decision expectation model + recommended-first clarifying questions"
+    },
+    {
+      "id": "skills-sh",
+      "name": "skills.sh",
+      "url": "https://skills.sh",
+      "kind": "directory",
+      "asks": "no",
+      "memory": "no",
+      "library": "yes",
+      "claude": "skill",
+      "free": "yes",
+      "oss": "unknown",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "دليل المهارات",
+        "agent skills directory"
+      ],
+      "note": "دليل لاكتشاف وتثبيت مهارات الوكلاء (SKILL.md) المتوافقة عبر المحررات.",
+      "trick": "Cross-agent skill registry lookup"
+    },
+    {
+      "id": "mcp-so",
+      "name": "mcp.so",
+      "url": "https://mcp.so",
+      "kind": "directory",
+      "asks": "no",
+      "memory": "no",
+      "library": "yes",
+      "claude": "mcp",
+      "free": "yes",
+      "oss": "unknown",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "سيرفرات mcp",
+        "دليل mcp"
+      ],
+      "note": "دليل مجتمعي شامل لاكتشاف خوادم وبروتوكولات MCP المتكاملة مع Claude وOpenCode.",
+      "trick": "Centralized MCP server discovery before building custom integrations"
+    },
+    {
+      "id": "glama-mcp",
+      "name": "Glama MCP Servers",
+      "url": "https://glama.ai/mcp/servers",
+      "kind": "directory",
+      "asks": "no",
+      "memory": "no",
+      "library": "yes",
+      "claude": "mcp",
+      "free": "yes",
+      "oss": "unknown",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "جلاما",
+        "glama mcp"
+      ],
+      "note": "فهرس لخوادم MCP المصنفة بالقدرات والتقييمات الأمنية.",
+      "trick": "Categorized MCP directory with capability inspection"
+    },
+    {
+      "id": "interactive-prompt-ai",
+      "name": "Interactive Prompt AI",
+      "url": "https://interactiveprompt.ai/prompt-builder",
+      "kind": "web",
+      "asks": "yes",
+      "memory": "no",
+      "library": "partial",
+      "claude": "none",
+      "free": "limited",
+      "oss": "no",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "انترأكتيف برومبت",
+        "prompt builder"
+      ],
+      "note": "منشئ برومبت تفاعلي يطرح أسئلة موجهة لبناء هيكل الطلب خطوة بخطوة.",
+      "trick": "Interactive form-guided requirement elicitation"
+    },
+    {
+      "id": "braintrust",
+      "name": "Braintrust",
+      "url": "https://www.braintrust.dev",
+      "kind": "platform",
+      "asks": "no",
+      "memory": "partial",
+      "library": "yes",
+      "claude": "unknown",
+      "free": "limited",
+      "oss": "no",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "برين تراست",
+        "prompt evals"
+      ],
+      "note": "منصة تقييم ومقارنة واختبار للبرومبتات ومخرجات النماذج بشكل منظم.",
+      "trick": "Structured regression evaluation for prompt iterations"
+    },
+    {
+      "id": "espanso",
+      "name": "Espanso",
+      "url": "https://espanso.org",
+      "kind": "oss-app",
+      "asks": "no",
+      "memory": "no",
+      "library": "yes",
+      "claude": "none",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "اسبانسو",
+        "text expander",
+        "اختصارات برومبت"
+      ],
+      "note": "موسّع نصوص مفتوح المصدر يعمل على مستوى النظام لتوسيع قوالب البرومبتات الجاهزة باختصارات قصيرة.",
+      "trick": "OS-wide snippet expansion for portable prompt templates"
+    },
+    {
+      "id": "promptingguide-ai",
+      "name": "Prompt Engineering Guide",
+      "url": "https://www.promptingguide.ai",
+      "kind": "guide",
+      "asks": "no",
+      "memory": "no",
+      "library": "yes",
+      "claude": "none",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-11-30",
+      "aliases": [
+        "دليل هندسة البرومبت",
+        "dair-ai guide"
+      ],
+      "note": "المرجع التعليمي المفتوح لهندسة البرومبتات وأساليب التفكير والقيود.",
+      "trick": "Reference taxonomy of prompting techniques and frameworks"
     }
   ],
   "dead_or_moved": [
     {
+      "id": "dead-promptpal-net",
       "url": "https://promptpal.net",
       "reason": "404 Not Found",
-      "replacement": "https://www.promptpal.app"
+      "replacement": "https://www.promptpal.app",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-thinkvelocity-in",
       "url": "https://thinkvelocity.in",
       "reason": "301 Domain migrated",
-      "replacement": "https://thinkvelocity.ai"
+      "replacement": "https://thinkvelocity.ai",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-task-master-dev",
       "url": "https://task-master.dev",
       "reason": "Redirected under Hamster",
-      "replacement": "https://tryhamster.com/research/taskmaster"
+      "replacement": "https://tryhamster.com/research/taskmaster",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-promptlikeapro-com",
       "url": "https://promptlikeapro.com",
       "reason": "Parked domain (no product)",
-      "replacement": "https://www.promptlikea.pro"
+      "replacement": "https://www.promptlikea.pro",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-createmvps-app",
       "url": "https://createmvps.app",
       "reason": "Service ended",
-      "replacement": "https://github.com/github/spec-kit"
+      "replacement": "https://github.com/github/spec-kit",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-pezzo-ai",
       "url": "https://pezzo.ai",
       "reason": "404 hosted site",
-      "replacement": "https://github.com/pezzolabs/pezzo"
+      "replacement": "https://github.com/pezzolabs/pezzo",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-promptboost-dev",
       "url": "https://promptboost.dev",
       "reason": "Domain repurposed (unrelated)",
-      "replacement": "none"
+      "replacement": "none",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-promptrefine-com",
       "url": "https://promptrefine.com",
       "reason": "Service suspended",
-      "replacement": "none"
+      "replacement": "none",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-echostash-app",
       "url": "https://echostash.app",
       "reason": "404 Not Found",
-      "replacement": "none"
+      "replacement": "none",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-get-shit-done",
       "url": "https://github.com/gsd-build/get-shit-done",
       "reason": "Archived repository",
-      "replacement": "https://github.com/open-gsd/gsd-pi"
+      "replacement": "https://github.com/open-gsd/gsd-pi",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-flowise",
       "url": "https://github.com/FlowiseAI/Flowise",
       "reason": "Archived / EOL announced Aug 2026",
-      "replacement": "https://github.com/langgenius/dify"
+      "replacement": "https://github.com/langgenius/dify",
+      "verified_at": "2026-11-30"
     },
     {
+      "id": "dead-openai-evals-optimizer",
       "url": "OpenAI Evals Prompt Optimizer",
       "reason": "Evals data-linked optimizer scheduled shutdown Nov 30, 2026",
-      "replacement": "https://github.com/promptfoo/promptfoo"
+      "replacement": "https://github.com/promptfoo/promptfoo",
+      "verified_at": "2026-11-30"
+    },
+    {
+      "id": "dead-gh-arpit-optimizer",
+      "url": "https://github.com/Arpit-kale/Prompt-Optimizer",
+      "reason": "404 Not Found (live HTTP check)",
+      "replacement": "https://github.com/linshenkx/prompt-optimizer",
+      "verified_at": "2026-11-30"
+    },
+    {
+      "id": "dead-promptimize-ai",
+      "url": "https://www.promptimizeai.com",
+      "reason": "404 Not Found (live HTTP check)",
+      "replacement": "https://www.pretty-prompt.com",
+      "verified_at": "2026-11-30"
+    },
+    {
+      "id": "dead-buddify",
+      "url": "https://buddify.com",
+      "reason": "HTTP 403 / domain unreachable as active prompt tool",
+      "replacement": "none",
+      "verified_at": "2026-11-30"
+    },
+    {
+      "id": "dead-prompthat",
+      "url": "https://prompthat.com",
+      "reason": "DNS resolution failure (live check unreachable)",
+      "replacement": "none",
+      "verified_at": "2026-11-30"
     }
   ]
 }
