@@ -10,22 +10,27 @@ cd prompt-cowboy-360
 ```
 
 ### Windows (PowerShell)
-- تثبيت في Antigravity فقط (الافتراضي):
+- تثبيت متصل بالريبو في Antigravity (الافتراضي `-Link`):
   `powershell -ExecutionPolicy Bypass -File scripts/install.ps1`
-- تثبيت في Antigravity + OpenCode + Claude Code معاً:
+- تثبيت متصل بالريبو في Antigravity + OpenCode + Claude Code معاً:
   `powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -All`
-- إلغاء التثبيت بأمان (مع الاحتفاظ بنسخة احتياطية):
+- تثبيت نسخة مستقلة بالكامل مع حفظ الذاكرة عند التحديث (`-Copy`):
+  `powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Copy -All`
+- إلغاء التثبيت بأمان (يفك الروابط فقط دون لمس ملفات الريبو ويحتفظ بنسخة احتياطية للملفات المستقلة):
   `powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Uninstall -All`
 
 ### macOS / Linux (Bash)
-- تثبيت في Antigravity فقط (الافتراضي):
+- تثبيت متصل بالريبو في Antigravity (الافتراضي `--link`):
   `bash scripts/install.sh`
-- تثبيت في Antigravity + OpenCode + Claude Code معاً:
+- تثبيت متصل بالريبو في Antigravity + OpenCode + Claude Code معاً:
   `bash scripts/install.sh --all`
+- تثبيت نسخة مستقلة بالكامل مع حفظ الذاكرة عند التحديث (`--copy`):
+  `bash scripts/install.sh --copy --all`
 - إلغاء التثبيت:
   `bash scripts/install.sh --uninstall --all`
 
-> ينسخ المثبّت مجلد `skills/prompt-cowboy/` ومعه `data/catalog.json` و`scripts/cowboy.py` داخل مسار المهارة، فتعمل الـ Skill مستقلة تماماً 100% من أي مجلد مشروع.
+> - **الوضع الافتراضي (`-Link` / `--link`):** ينسخ `SKILL.md` و`settings.json` و`data/catalog.json` و`scripts/cowboy.py` داخل مسار المهارة، ويربط المجلدات المشتركة `memory/` و`library/` و`references/` بروابط حية (`Junction` في Windows و`Symlink` في Linux/macOS) إلى المستودع بحيث تشارك المحررات الثلاثة نفس الذاكرة والقوالب والمراجع وتُرفع التحديثات بسهولة على GitHub.
+> - **وضع الاستقلال (`-Copy` / `--copy`):** ينسخ المهارة كاملة نسخةً مستقلة من أي مجلد مشروع مع نقل وحفظ `memory/learned.json` وقوالب `library/user-templates/` تلقائياً عند كل تحديث.
 
 ---
 

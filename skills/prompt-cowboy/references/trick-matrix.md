@@ -20,7 +20,7 @@
 
 - **5. توقّع الإجابة ونموذج تفضيلات المستخدم (`User Decision Model`):**
   - *المصدر:* `usetemi/skills` (`ask-clarifying-questions`)
-  - *التطبيق عندنا:* وضع `(Recommended)` أولاً مع سبب المقايضة، وحفظ تفضيلات الحسم الثابتة تدريجياً في `memory/user-profile.json` عند الموافقة.
+  - *التطبيق عندنا:* وضع `(Recommended)` أولاً مع سبب المقايضة، وحفظ تفضيلات الحسم المتعلّمة في `memory/learned.json` (ومساحة القوالب `library/user-templates/`) بموافقة المستخدم، مع إبقاء `memory/user-profile.json` لافتراضيات القراءة فقط.
 
 - **6. توجيه أطر البرومبت وصيانة الممنوعات (`Intent-to-Framework + Zero Invention`):**
   - *المصدر:* `ckelsoe/prompt-architect` + `Heiwa-sec/prompt-smith`
@@ -33,3 +33,9 @@
 - **8. المكتبة المحلية المستقلة بدون خادم (`Local Portable Library`):**
   - *المصدر:* `voyager-crew/voyager` + `sevenreasons/promptcat` + `microsoft/prompty`
   - *التطبيق عندنا:* مجلد `library/` محلي مع فهرس JSON خفيف وقوالب Markdown قابلة للنقل والنسخ أو التطوير الذاتي.
+
+---
+
+### تصنيف قوة الأدلة للمصادر المدمجة
+- **مراجع قياسية واسعة الاعتماد (`High-Adoption OSS`):** `mattpocock/skills`، `obra/superpowers`، `github/spec-kit`، `microsoft/prompty`، `severity1/claude-code-prompt-improver` (واستقصاء `promptfoo`).
+- **تجارب وأنماط مجتمعية خفيفة (`Community Prototypes`):** `usetemi/skills`، `Heiwa-sec/prompt-smith`، `sevenreasons/promptcat` (أُخذت منها الفكرة الهندسية المحددة فقط مع إخضاعها لاختباراتنا المحلية).
