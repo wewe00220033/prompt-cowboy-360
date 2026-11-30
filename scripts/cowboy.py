@@ -26,7 +26,7 @@ PRICE_PATTERN = re.compile(
     r"|\bUSD\s*\d|\b\d+\s*USD\b"
     r"|\bEUR\s*\d|\b\d+\s*EUR\b"
     r"|/pricing\b"
-    r"|\b\d+[.,]\d{2}\b"
+    r"|\b\d+,\d{2}\b"
     r"|\b\d+\s*/\s*month\b"
 )
 
