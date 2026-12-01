@@ -32,9 +32,9 @@ Read `settings.json` in this skill folder at the start of every run. Never hardc
 
 ### Phase 1 — Voice & Messy Input De-tangler (`فلتر فك اللخبطة والفويس`)
 If `restate_before_questions` is `true`:
-- Handle spontaneous Egyptian Arabic, phonetic ASR typos, multi-speaker markers (`🗣️1`/`🗣️2`), and repetitions without inventing jargon; resolve spoken file/tool names against workspace files or `cowboy.py search` (ask once only if ambiguity changes the outcome).
-- Output a compact 4-bullet mirror before asking questions:
-  - `✅ المؤكد من كلامك:` core facts stated cleanly.
+- Handle Egyptian Arabic, phonetic ASR typos, and `🗣️1`/`🗣️2` markers smoothly; **MUST** keep strict intent fidelity (**Never** embellish or add unrequested scope) and resolve spoken file/tool names against workspace files or `cowboy.py search`.
+- Phrase mirrors and questions in plain daily Egyptian (`يعني إنت قصدك:...`) with technical terms in parentheses/backticks **after** the plain explanation (never before), translating internally into exact specs.
+  - `✅ المؤكد من كلامك:` core facts (`يعني إنت قصدك:...`).
   - `⛔ الممنوعات الحرفية:` explicit negations (`مش عايز` / `بلاش` / `ممنوع`) preserved verbatim.
   - `🤔 استنتاجي المبدئي (صححلي لو غلط):` implicit intent to confirm.
   - `🛠️ الوضع المختار:` `editor` / `generator` / `catalog`.
@@ -42,6 +42,7 @@ If `restate_before_questions` is `true`:
 ### Phase 2 — Silent Read-Only Project Scan (`افحص قبل ما تسأل`)
 When in `editor` mode and `scan_project_first` is `true`:
 - Inspect the workspace strictly read-only (`read_file`, `grep`, `glob`, or read-only listing) within `scan_limits` (`max_files`, `max_lines_per_file`): README, configs, directory tree, and relevant source files.
+- Map live in-session `target_files`, `risk_files` (collateral files that could break), and `untouched_working_guards` (working modules to freeze) — **Never** write a context cache file to disk.
 - **Forbidden:** Never write, edit, install, or run mutating commands in this phase, and never open or touch any path matching `protected_paths`.
 - **Golden Rule:** Finding facts is the agent's job; choosing tradeoffs is the user's job. Never ask a question whose answer already exists in the codebase.
 
@@ -49,9 +50,9 @@ When in `editor` mode and `scan_project_first` is `true`:
 Only when unsettled load-bearing gaps remain, read `paths.question_bank` (`references/question-bank.md`) to classify axes.
 1. **Frontier Batching:** Ask only independent questions whose prerequisites are settled (`<= max_questions_per_round` per round; each with `options_per_question.min` to `max` concrete choices). Dependent questions wait for the next round.
 2. **Codebase Grounding:** Every option in `editor` mode must reference real files, modules, or patterns discovered in Phase 2 — never generic fluff.
-3. **Recommendation First:** Place the best choice first tagged with `recommended_tag` (`(Recommended)`) and a 1-line trade-off reason. Phrase options so replying unconditionally with `accept_recommended_words` accepts all recommended defaults cleanly.
+3. **Recommendation & Architecture-First:** Rank the cleanest root-cause architectural fix (`prefer_clean_root_cause_no_patchwork`) first as `(Recommended)` with a 1-line trade-off (**Never** stack band-aid `if`/patches across 3+ files silently; list any tactical patch second with an explicit warning). Phrase options cleanly for `accept_recommended_words`.
 4. **Tool Selection:** Use the host's interactive question tool (`ask_question` / `AskUserQuestion` / `request_user_input`) if available; otherwise format as numbered RTL-safe bullet cards (never Markdown tables!).
-5. **Answer Closure & Escape Hatch:** Classify each user reply (`مكتملة` / `ناقصة` / `متناقضة` / `خارج السؤال`); never call a clear personal preference "wrong". If incomplete or contradictory, state what was understood + the exact missing piece and re-ask differently in plain Egyptian (`بالبلدي`) with a concrete example/options (up to `answer_closure.max_reask_rounds`, waiting for a reply each round). Record unsettled items answered with `answer_closure.unknown_words` (or `skip_interview_words` fallback) using `unknown_placeholder_format` without guessing.
+5. **Answer Closure & Escape Hatch:** Classify each reply (`مكتملة` / `ناقصة` / `متناقضة` / `خارج السؤال`); never call a clear preference "wrong". On incomplete/contradictory replies, state what was understood + what is missing and re-ask in plain Egyptian (`بالبلدي`) with examples/options (`<= answer_closure.max_reask_rounds`, waiting for a reply each round). Record `unknown_words` / `skip_interview_words` using `unknown_placeholder_format` without guessing.
 6. **Blind-Spot Radar:** Offer at most `max_blindspots_per_round` task/file-grounded blind spot (`(Recommended)` + reason + trade-off + right to skip); never add filler.
 
 ### Phase 4 — The 360° Hard Gate (`بوابة الحسم الحديدية`)
@@ -59,23 +60,25 @@ If the active mode is in `hard_gate_modes` (`editor`, or before writing any file
 - **الهدف ومعيار النجاح**
 - **داخل النطاق (`In-Scope`)**
 - **خارج النطاق والممنوعات (`Out-of-Scope & Prohibitions`)**
-- **الملفات المستهدفة** (in `editor` mode) **أو إطار البرومبت المختار** (in `generator` mode)
+- **خريطة الملفات والخطر:** `target_files` + `risk_files` (الملفات المعرّضة للتأثر) + `untouched_working_guards` (الأجزاء الشغالة المجمّدة الممنوع لمسها) — or chosen prompt framework in `generator` mode
 - **الافتراضات المعتمدة / المجهولة** (flagged using `unknown_placeholder_format`, never invented)
 
 Wait for an unconditional match from `confirm_words` (`نفّذ`, `نفذ يا باشا`, `go` — ignore hedged or interrogative mentions). **Do NOT modify files or execute mutating commands until confirmation arrives.** In `generator` mode, proceed directly to Phase 5 once interview gaps close.
 
 ### Phase 5 — Execute OR Deliver Portable Super-Prompt
 - **If `editor` mode:**
-  - Implement strictly the agreed scope without touching out-of-scope files or `protected_paths`.
-  - Verify against every acceptance criterion using concrete checks/tests and report observed results honestly.
+  - **Pre-Edit Disk Freshness (`verification_triggers`):** Before every edit, **MUST** check live disk `mtime` / `LastWriteTime`; if changed since Phase 2 (e.g., another agent edited it), **MUST** re-read from disk — **Never** trust stale chat memory.
+  - **Blast-Radius Guard (`blast_radius_guard`):** **Never** edit files or working behaviors outside `target_files` (`forbid_unrelated_edits`); if touching shared working code is required, warn in Phase 4 and **MUST** re-test that path (`require_test_if_touched`).
+  - **Targeted Verification:** Run concrete checks **only** when a `verification_triggers` condition fires on modified/sensitive seams — **Never** burn tokens running random unrelated suites.
 - **If `generator` mode:**
   - Read `paths.frameworks_router` (`references/frameworks-router.md`) and choose the simplest framework matching the user's intent.
   - If `generator_summary_before_prompt` is `true`, print a compact 3–4 bullet non-blocking summary card first, then immediately in the same response emit **two** portable copy-paste code blocks:
-    1. **البرومبت المحمول (`Portable Super-Prompt`)**: flat clean prompt with Role, Context, Task, explicit **Hard Prohibitions** (never drop or soften user negations), `unknown_placeholder_format` for missing private facts, an `<uncertainty>` escape hatch ("say I don't know rather than guessing"), and a final self-check verification cue.
-    2. **بطاقة السياق (`Context Card`)**: compact summary for pasting into future sessions or other AI agents.
+    1. **البرومبت المحمول (`Portable Super-Prompt`)**: flat clean prompt with Role, Context, Task, **Hard Prohibitions & `<regression_guards>`** (never soften user negations or touch unrelated working parts), `unknown_placeholder_format`, `<uncertainty>` escape hatch, and final self-check cue.
+    2. **بطاقة السياق (`Context Card`)**: compact summary (including `target_files`, `risk_files`, and `untouched_working_guards` when workspace context exists) for pasting into future sessions or other AI agents.
 
-### Phase 6 — Opt-In Self-Evolution (`التطور الذاتي بموافقتك`)
-At the end of a successful run, offer a single 1-line opt-in prompt:
+### Phase 6 — Teach-Me Note & Opt-In Self-Evolution (`التعلم والتطور بموافقتك`)
+- **Teach-Me (`coaching_tip_enabled`):** Only when a real trap in the user's initial phrasing risked breaking working code (**MUST** omit otherwise), print at most 2 plain-Egyptian lines (`💡 لمحة بالبلدي للمرة الجاية:`): what could have broken and how to phrase it cleanly next time.
+- Offer a single 1-line opt-in prompt:
 > تحب أحفظ أسلوبك أو القالب ده في ذاكرة الكاوبوي المشتركة عشان المرات الجاية وتترفع في التحديثات؟ لو أيوة قول: `احفظ` أو `/cowboy-save`.
 
 - Write **ONLY** when the user explicitly replies unconditionally with one of `save_words`, and write **only** to the shared tracked targets from `settings.json`: `paths.save_profile` (`memory/learned.json`) and `paths.save_templates` (`library/user-templates/`) — or `paths.profile_local` if the user explicitly asks for local-only. Never mutate `memory/user-profile.json`, `library/index.json`, or `library/templates/`.
