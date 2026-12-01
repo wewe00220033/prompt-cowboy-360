@@ -4,14 +4,18 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
+import ipaddress
 import json
 import os
 import pathlib
 import re
+import socket
 import ssl
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -24,15 +28,28 @@ ALLOWED_ENUMS = {
     "oss": {"yes", "no", "unknown"},
 }
 
+ALLOWED_FRONTMATTER_KEYS = {
+    "name",
+    "description",
+    "license",
+    "compatibility",
+    "metadata",
+    "allowed-tools",
+}
+
+ALLOWED_STATUS_VALUES = {"200", "timeout", "unverified"}
+
 PRICE_PATTERN = re.compile(
     r"\$\s*\d[\d,.]*"
-    r"|€\s*\d|\d\s*€"
-    r"|£\s*\d|\d\s*£"
-    r"|\bUSD\s*\d|\b\d+\s*USD\b"
-    r"|\bEUR\s*\d|\b\d+\s*EUR\b"
+    r"|€\s*\d[\d,.]*|\d[\d,.]*\s*€"
+    r"|£\s*\d[\d,.]*|\d[\d,.]*\s*£"
+    r"|\bUSD\s*\d[\d,.]*|\b\d[\d,.]*\s*USD\b"
+    r"|\bEUR\s*\d[\d,.]*|\b\d[\d,.]*\s*EUR\b"
+    r"|\bEGP\s*\d[\d,.]*|\b\d[\d,.]*\s*EGP\b"
+    r"|\b\d[\d,.]*\s*(?:جنيه|ج\.م)\b"
     r"|/pricing\b"
-    r"|\b\d+,\d{2}\b"
-    r"|\b\d+\s*/\s*month\b"
+    r"|\b\d+\s*/\s*(?:month|mo|year|yr)\b",
+    re.IGNORECASE,
 )
 
 SECRET_PATTERN = re.compile(
@@ -41,6 +58,8 @@ SECRET_PATTERN = re.compile(
     r"|\bgithub_pat_[A-Za-z0-9_]{16,}\b"
     r"|\bAIza[0-9A-Za-z_-]{20,}\b"
     r"|\bag_[A-Za-z0-9_-]{16,}\b"
+    r"|\bAKIA[0-9A-Z]{16}\b"
+    r"|\bxox[baprs]-[A-Za-z0-9-]{10,}\b"
     r"|Bearer\s+[A-Za-z0-9._-]{16,}"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 )
@@ -72,6 +91,72 @@ def normalize_query(text: str | None) -> str:
     norm = norm.translate(ARABIC_CHAR_MAP)
     norm = re.sub(r"[^\w\s]|_", " ", norm)
     return re.sub(r"\s+", " ", norm).strip()
+
+
+def _extract_json_strings(obj: Any) -> list[str]:
+    """Recursively extract all keys and string values from parsed JSON."""
+    out: list[str] = []
+    if isinstance(obj, str):
+        out.append(obj)
+    elif isinstance(obj, list):
+        for item in obj:
+            out.extend(_extract_json_strings(item))
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(k, str):
+                out.append(k)
+            out.extend(_extract_json_strings(v))
+    return out
+
+
+def _line_numbers_for_pattern(text: str, pattern: re.Pattern[str]) -> tuple[int, list[int]]:
+    """Count regex matches and capture affected line numbers without returning raw matched values."""
+    total = 0
+    lines_hit: list[int] = []
+    for idx, line in enumerate(text.splitlines(), 1):
+        hits = pattern.findall(line)
+        if hits:
+            total += len(hits)
+            if len(lines_hit) < 5:
+                lines_hit.append(idx)
+    return total, lines_hit
+
+
+def scan_text_redacted(
+    text: str,
+    label: str,
+    *,
+    is_json: bool = False,
+    check_price: bool = False,
+    check_secret: bool = False,
+    check_email: bool = False,
+) -> list[str]:
+    """Scan raw and JSON-decoded text for disallowed patterns without leaking matched values."""
+    findings: list[str] = []
+    decoded_text = ""
+    if is_json:
+        try:
+            decoded_text = "\n".join(_extract_json_strings(json.loads(text)))
+        except Exception:
+            decoded_text = ""
+
+    checks = (
+        (check_price, PRICE_PATTERN, "Price pattern found"),
+        (check_secret, SECRET_PATTERN, "Secret/token pattern found"),
+        (check_email, EMAIL_PATTERN, "Email PII found"),
+    )
+    for enabled, pattern, prefix in checks:
+        if not enabled:
+            continue
+        raw_count, raw_lines = _line_numbers_for_pattern(text, pattern)
+        if raw_count > 0:
+            lines_str = ",".join(str(n) for n in raw_lines)
+            findings.append(f"{prefix} in {label} (lines {lines_str}; {raw_count} match(es) redacted)")
+        elif decoded_text:
+            dec_count, _ = _line_numbers_for_pattern(decoded_text, pattern)
+            if dec_count > 0:
+                findings.append(f"{prefix} in {label} (decoded JSON; {dec_count} match(es) redacted)")
+    return findings
 
 
 def _walk_resolved_files(base_dir: pathlib.Path, exts: set[str] | None = None) -> list[pathlib.Path]:
@@ -132,6 +217,32 @@ def parse_frontmatter(skill_md_path: pathlib.Path) -> str:
     return m.group(1)
 
 
+def parse_frontmatter_fields(skill_md_path: pathlib.Path) -> tuple[str, dict[str, str]]:
+    """Parse SKILL.md frontmatter top-level keys and enforce 100-line budget."""
+    raw_text = skill_md_path.read_text(encoding="utf-8")
+    lines = raw_text.splitlines()
+    if len(lines) > 100:
+        raise ValueError(f"SKILL.md exceeds 100-line budget ({len(lines)} lines)")
+    fm = parse_frontmatter(skill_md_path)
+    fields: dict[str, list[str]] = {}
+    current_key: str | None = None
+    for line in fm.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[:1].isspace():
+            m = re.match(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$", line)
+            if not m:
+                raise ValueError(f"Invalid YAML frontmatter line: {line}")
+            current_key = m.group(1)
+            if current_key in fields:
+                raise ValueError(f"Duplicate frontmatter key: {current_key}")
+            val = m.group(2).strip()
+            fields[current_key] = [] if val in (">-", ">", "|-", "|", "") else [val]
+        elif current_key is not None:
+            fields[current_key].append(line.strip())
+    return fm, {k: " ".join(v).strip() for k, v in fields.items()}
+
+
 def collect_price_scan_targets(
     root: pathlib.Path,
     skill_dir: pathlib.Path,
@@ -150,15 +261,13 @@ def collect_price_scan_targets(
             p = root / name
             if p.is_file():
                 targets.add(p.resolve())
-        for rel in (
-            "data/catalog.json",
-            "data/sources/verification-report.md",
-            "data/sources/bridge-round-summary.md",
-        ):
-            p = root / rel
-            if p.is_file() and p.resolve() != gist_resolved:
-                targets.add(p.resolve())
-        for folder in ("skills", "prompts", "platforms"):
+        cat_p = root / "data" / "catalog.json"
+        if cat_p.is_file() and cat_p.resolve() != gist_resolved:
+            targets.add(cat_p.resolve())
+        for f in _walk_resolved_files(root / "data" / "sources"):
+            if f.resolve() != gist_resolved:
+                targets.add(f.resolve())
+        for folder in ("skills", "prompts", "platforms", "docs", "commands"):
             for f in _walk_resolved_files(root / folder):
                 if f.resolve() != gist_resolved:
                     targets.add(f.resolve())
@@ -187,6 +296,49 @@ def collect_email_scan_targets(skill_dir: pathlib.Path) -> list[pathlib.Path]:
         for f in _walk_resolved_files(skill_dir / sub):
             targets.add(f.resolve())
     return sorted(targets)
+
+
+def _run_gate_scan(
+    targets: list[pathlib.Path],
+    errors: list[str],
+    *,
+    label_desc: str,
+    check_price: bool = False,
+    check_secret: bool = False,
+    check_email: bool = False,
+) -> None:
+    """Read target files and append redacted gate violations without leaking matched text."""
+    for target in targets:
+        try:
+            text = target.read_text(encoding="utf-8")
+        except Exception as exc:
+            errors.append(f"Could not read {target} for {label_desc}: {exc}")
+            continue
+        is_json = target.suffix.lower() == ".json"
+        errors.extend(
+            scan_text_redacted(
+                text,
+                str(target),
+                is_json=is_json,
+                check_price=check_price,
+                check_secret=check_secret,
+                check_email=check_email,
+            )
+        )
+
+
+def _rel_to_repo_or_err(
+    path: pathlib.Path,
+    root_resolved: pathlib.Path,
+    label: str,
+    errors: list[str],
+) -> str | None:
+    """Compute POSIX path relative to repo root, recording a clean error on outside symlinks."""
+    try:
+        return path.relative_to(root_resolved).as_posix()
+    except ValueError:
+        errors.append(f"{label} resolves outside repository root: {path}")
+        return None
 
 
 def _run_git_ls_files(root: pathlib.Path, rel_path: str, error_unmatch: bool = False) -> tuple[int, str]:
@@ -225,10 +377,26 @@ def cmd_verify(root: pathlib.Path, skill_dir: pathlib.Path) -> int:
                 data = load_json(resolved)
                 if key == "profile" and isinstance(data, dict) and "learned_axes" in data:
                     errors.append("paths.profile (user-profile.json) must not contain learned_axes")
-                if key == "save_profile" and (not isinstance(data, dict) or not isinstance(data.get("learned_axes"), list)):
-                    errors.append("paths.save_profile (learned.json) must have learned_axes as a list")
+                if key == "save_profile":
+                    if not isinstance(data, dict) or not isinstance(data.get("learned_axes"), list):
+                        errors.append("paths.save_profile (learned.json) must have learned_axes as a list")
+                    if not resolved.read_bytes().endswith(b"\n"):
+                        errors.append("paths.save_profile (learned.json) must end with LF newline")
             except Exception as exc:
                 errors.append(f"Invalid JSON in {resolved}: {exc}")
+
+    local_rel_cfg = str(paths_cfg.get("profile_local", "./memory/user-profile.local.json"))
+    local_resolved = resolve_rel(skill_dir, local_rel_cfg)
+    if local_resolved.exists():
+        if not local_resolved.is_file():
+            errors.append(f"paths.profile_local is not a regular file: {local_resolved}")
+        else:
+            try:
+                local_data = load_json(local_resolved)
+                if not isinstance(local_data, dict):
+                    errors.append(f"paths.profile_local ({local_resolved}) must contain a JSON object")
+            except Exception as exc:
+                errors.append(f"Invalid JSON in {local_resolved}: {exc}")
 
     save_tpl_rel = paths_cfg.get("save_templates")
     if not save_tpl_rel:
@@ -259,14 +427,33 @@ def cmd_verify(root: pathlib.Path, skill_dir: pathlib.Path) -> int:
         if len(tools) < min_tools:
             errors.append(f"Expected >= {min_tools} tools in catalog.json, found {len(tools)}")
         seen_ids: set[str] = set()
+        seen_urls: set[str] = set()
         for idx, tool in enumerate(tools):
             tid = tool.get("id")
-            if not tid:
+            if not isinstance(tid, str) or not tid.strip():
                 errors.append(f"Tool at index {idx} missing id")
                 continue
             if tid in seen_ids:
                 errors.append(f"Duplicate tool id in catalog.json: {tid}")
             seen_ids.add(tid)
+
+            for req_field in ("name", "url", "kind", "status", "note"):
+                val = tool.get(req_field)
+                if not isinstance(val, str) or not val.strip():
+                    errors.append(f"Tool '{tid}' missing non-empty {req_field}")
+
+            turl = tool.get("url")
+            if isinstance(turl, str) and turl.strip():
+                norm_url = turl.strip().rstrip("/").lower()
+                if norm_url in seen_urls:
+                    errors.append(f"Duplicate tool url in catalog.json: {turl}")
+                seen_urls.add(norm_url)
+
+            status_val = tool.get("status")
+            if isinstance(status_val, str) and status_val.strip():
+                if status_val not in ALLOWED_STATUS_VALUES and not status_val.startswith("redirect:"):
+                    errors.append(f"Tool '{tid}' has invalid status='{status_val}'")
+
             for field, allowed in ALLOWED_ENUMS.items():
                 val = tool.get(field)
                 if val not in allowed:
@@ -289,52 +476,54 @@ def cmd_verify(root: pathlib.Path, skill_dir: pathlib.Path) -> int:
                 if did in seen_dead_ids:
                     errors.append(f"Duplicate dead_or_moved id in catalog.json: {did}")
                 seen_dead_ids.add(did)
+                for req_dead in ("url", "reason"):
+                    dval = entry.get(req_dead)
+                    if not isinstance(dval, str) or not dval.strip():
+                        errors.append(f"dead_or_moved '{did}' missing non-empty {req_dead}")
     except Exception as exc:
         errors.append(f"catalog.json check failed: {exc}")
 
-    # Verify SKILL.md frontmatter
+    # Verify SKILL.md frontmatter and line/char budgets
     try:
-        fm = parse_frontmatter(skill_dir / "SKILL.md")
-        if not re.search(r"(?m)^name:\s*prompt-cowboy\s*$", fm):
+        fm, fm_fields = parse_frontmatter_fields(skill_dir / "SKILL.md")
+        extra_keys = sorted(set(fm_fields) - ALLOWED_FRONTMATTER_KEYS)
+        if extra_keys:
+            errors.append(f"SKILL.md frontmatter has disallowed key(s): {', '.join(extra_keys)}")
+        if fm_fields.get("name") != "prompt-cowboy":
             errors.append("SKILL.md frontmatter missing 'name: prompt-cowboy'")
-        if not re.search(r"(?m)^license:\s*MIT\s*$", fm):
+        if fm_fields.get("license") != "MIT":
             errors.append("SKILL.md frontmatter missing 'license: MIT'")
+        desc_val = fm_fields.get("description", "")
+        if not desc_val:
+            errors.append("SKILL.md frontmatter missing non-empty 'description'")
+        elif len(desc_val) > 1024:
+            errors.append(f"SKILL.md description exceeds 1024 chars ({len(desc_val)})")
         if "قفّل" in fm or "/lock360" in fm:
             errors.append("SKILL.md frontmatter collides with lock360 triggers")
     except Exception as exc:
         errors.append(f"SKILL.md check failed: {exc}")
 
     # Zero-Price Gate
-    for target in collect_price_scan_targets(root, skill_dir, gist_rel=gist_rel):
-        try:
-            text = target.read_text(encoding="utf-8")
-        except Exception as exc:
-            errors.append(f"Could not read {target} for price scan: {exc}")
-            continue
-        hits = PRICE_PATTERN.findall(text)
-        if hits:
-            errors.append(f"Price pattern found in {target}: {', '.join(hits[:5])}")
+    _run_gate_scan(
+        collect_price_scan_targets(root, skill_dir, gist_rel=gist_rel),
+        errors,
+        label_desc="price scan",
+        check_price=True,
+    )
 
-    # Zero-Secret & PII Gate
-    for target in collect_secret_scan_targets(root, skill_dir, gist_rel=gist_rel):
-        try:
-            text = target.read_text(encoding="utf-8")
-        except Exception as exc:
-            errors.append(f"Could not read {target} for secret scan: {exc}")
-            continue
-        shits = SECRET_PATTERN.findall(text)
-        if shits:
-            errors.append(f"Secret/token pattern found in {target}: {', '.join(shits[:3])}")
-
-    for target in collect_email_scan_targets(skill_dir):
-        try:
-            text = target.read_text(encoding="utf-8")
-        except Exception as exc:
-            errors.append(f"Could not read {target} for email PII scan: {exc}")
-            continue
-        ehits = EMAIL_PATTERN.findall(text)
-        if ehits:
-            errors.append(f"Email PII found in {target}: {', '.join(ehits[:3])}")
+    # Zero-Secret & PII Gate (redacted output + JSON decoded scan)
+    _run_gate_scan(
+        collect_secret_scan_targets(root, skill_dir, gist_rel=gist_rel),
+        errors,
+        label_desc="secret scan",
+        check_secret=True,
+    )
+    _run_gate_scan(
+        collect_email_scan_targets(skill_dir),
+        errors,
+        label_desc="email PII scan",
+        check_email=True,
+    )
 
     # Git-tracking rules apply ONLY in repo layout with .git present
     if root != skill_dir and (root / ".git").exists():
@@ -350,20 +539,39 @@ def cmd_verify(root: pathlib.Path, skill_dir: pathlib.Path) -> int:
 
         root_resolved = root.resolve()
         if paths_cfg.get("save_profile"):
-            sp_rel = resolve_rel(skill_dir, paths_cfg["save_profile"]).relative_to(root_resolved).as_posix()
-            rc, _ = _run_git_ls_files(root, sp_rel, error_unmatch=True)
-            if rc != 0:
-                errors.append(f"paths.save_profile ({sp_rel}) must be tracked by git")
+            sp_rel = _rel_to_repo_or_err(
+                resolve_rel(skill_dir, paths_cfg["save_profile"]),
+                root_resolved,
+                "paths.save_profile",
+                errors,
+            )
+            if sp_rel is not None:
+                rc, _ = _run_git_ls_files(root, sp_rel, error_unmatch=True)
+                if rc != 0:
+                    errors.append(f"paths.save_profile ({sp_rel}) must be tracked by git")
 
         if save_tpl_rel:
-            st_rel = resolve_rel(skill_dir, save_tpl_rel).relative_to(root_resolved).as_posix()
-            rc, out = _run_git_ls_files(root, st_rel, error_unmatch=False)
-            if rc != 0 or not out:
-                errors.append(f"paths.save_templates ({st_rel}) must have at least one git-tracked file (e.g. .gitkeep)")
+            st_rel = _rel_to_repo_or_err(
+                resolve_rel(skill_dir, save_tpl_rel),
+                root_resolved,
+                "paths.save_templates",
+                errors,
+            )
+            if st_rel is not None:
+                rc, out = _run_git_ls_files(root, st_rel, error_unmatch=False)
+                if rc != 0 or not out:
+                    errors.append(f"paths.save_templates ({st_rel}) must have at least one git-tracked file (e.g. .gitkeep)")
 
-        local_rel_cfg = str(paths_cfg.get("profile_local", "./memory/user-profile.local.json"))
-        local_rel = resolve_rel(skill_dir, local_rel_cfg).relative_to(root_resolved).as_posix()
-        for untracked_rel in (gist_rel, local_rel):
+        local_rel = _rel_to_repo_or_err(
+            local_resolved,
+            root_resolved,
+            "paths.profile_local",
+            errors,
+        )
+        untracked_rels: list[str] = [gist_rel]
+        if local_rel is not None:
+            untracked_rels.append(local_rel)
+        for untracked_rel in untracked_rels:
             norm_rel = untracked_rel.lstrip("/").rstrip("/")
             if norm_rel not in gi_entries:
                 errors.append(f"{untracked_rel} must be listed in .gitignore")
@@ -453,47 +661,118 @@ def cmd_library(skill_dir: pathlib.Path) -> int:
     save_tpl_rel = paths_cfg.get("save_templates")
     if save_tpl_rel:
         user_tpl_dir = resolve_rel(skill_dir, save_tpl_rel)
-        user_mds = sorted(p for p in user_tpl_dir.glob("*.md") if p.is_file()) if user_tpl_dir.is_dir() else []
+        user_mds = (
+            sorted(p for p in user_tpl_dir.rglob("*.md") if p.is_file() and p.name != ".gitkeep")
+            if user_tpl_dir.is_dir()
+            else []
+        )
         print("User Shared Templates (library/user-templates):")
         if not user_mds:
             print("- (none saved yet)")
         else:
             for p in user_mds:
-                print(f"- [user:{p.stem}] {p.name}")
+                rel_p = p.relative_to(user_tpl_dir)
+                print(f"- [user:{rel_p.with_suffix('').as_posix()}] {rel_p.as_posix()}")
     return 0
 
 
-def cmd_check_links(skill_dir: pathlib.Path, timeout: float = 7.0) -> int:
+def _ensure_public_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address, url: str) -> None:
+    if (
+        ip_obj.is_loopback
+        or ip_obj.is_private
+        or ip_obj.is_link_local
+        or ip_obj.is_reserved
+        or ip_obj.is_multicast
+        or ip_obj.is_unspecified
+    ):
+        raise ValueError(f"Blocked non-public IP {ip_obj} for URL: {url}")
+
+
+def validate_public_http_url(url: str) -> None:
+    """Validate URL uses http/https without credentials and resolves strictly to public IP addresses."""
+    parsed = urllib.parse.urlsplit(url)
+    scheme = parsed.scheme.lower()
+    if scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError(f"Blocked unsupported URL scheme or host: {url}")
+    if parsed.username or parsed.password:
+        raise ValueError(f"Blocked credentials in URL: {url}")
+
+    host = parsed.hostname.strip("[]")
+    try:
+        literal_ip = ipaddress.ip_address(host)
+    except ValueError:
+        literal_ip = None
+
+    if literal_ip is not None:
+        _ensure_public_ip(literal_ip, url)
+        return
+
+    port = parsed.port or (443 if scheme == "https" else 80)
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if not infos:
+        raise ValueError(f"No addresses resolved for URL: {url}")
+    for info in infos:
+        sockaddr = info[4]
+        raw_ip = str(sockaddr[0]).split("%", 1)[0]
+        _ensure_public_ip(ipaddress.ip_address(raw_ip), url)
+
+
+class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Redirect handler that re-validates every redirect destination against SSRF rules."""
+
+    def redirect_request(self, req: urllib.request.Request, fp: Any, code: int, msg: str, headers: Any, newurl: str):
+        next_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if next_req is not None:
+            validate_public_http_url(next_req.full_url)
+        return next_req
+
+
+def _check_single_link(tool: dict[str, Any], timeout: float, ctx: ssl.SSLContext) -> tuple[str, str, str]:
+    url = str(tool.get("url", ""))
+    tid = str(tool.get("id", ""))
+    status_str = "ERR"
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ctx),
+        SafeRedirectHandler(),
+    )
+    for method in ("HEAD", "GET"):
+        try:
+            validate_public_http_url(url)
+            req = urllib.request.Request(
+                url,
+                method=method,
+                headers={"User-Agent": "prompt-cowboy-link-check/1.3"},
+            )
+            with opener.open(req, timeout=timeout) as resp:
+                status_str = str(resp.status)
+                break
+        except urllib.error.HTTPError as exc:
+            status_str = str(exc.code)
+            if method == "HEAD" and exc.code in (403, 405):
+                continue
+            break
+        except Exception as exc:
+            status_str = f"ERR:{type(exc).__name__}"
+            break
+    return tid, status_str, url
+
+
+def cmd_check_links(skill_dir: pathlib.Path, timeout: float = 7.0, workers: int = 8) -> int:
     settings = load_json(skill_dir / "settings.json")
     catalog = load_json(resolve_catalog(skill_dir, settings))
     tools = catalog.get("tools", [])
     ctx = ssl.create_default_context()
+    workers = max(1, min(32, workers))
+
+    if workers == 1 or len(tools) <= 1:
+        results = [_check_single_link(t, timeout, ctx) for t in tools]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(lambda t: _check_single_link(t, timeout, ctx), tools))
+
     ok_count = 0
     bad: list[tuple[str, str, str]] = []
-
-    for t in tools:
-        url = str(t.get("url", ""))
-        tid = str(t.get("id", ""))
-        status_str = "ERR"
-        for method in ("HEAD", "GET"):
-            try:
-                req = urllib.request.Request(
-                    url,
-                    method=method,
-                    headers={"User-Agent": "prompt-cowboy-link-check/1.1"},
-                )
-                with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-                    status_str = str(resp.status)
-                    break
-            except urllib.error.HTTPError as exc:
-                status_str = str(exc.code)
-                if method == "HEAD" and exc.code in (403, 405):
-                    continue
-                break
-            except Exception as exc:
-                status_str = f"ERR:{type(exc).__name__}"
-                break
-
+    for tid, status_str, url in results:
         if status_str.startswith("2") or status_str.startswith("3"):
             ok_count += 1
         else:
@@ -520,6 +799,7 @@ def main() -> int:
 
     p_links = sub.add_parser("check-links", help="Run live HTTP link check across catalog.json URLs")
     p_links.add_argument("--timeout", type=float, default=7.0, help="HTTP request timeout in seconds")
+    p_links.add_argument("--workers", type=int, default=8, help="Concurrent HTTP workers (default: 8)")
 
     args = parser.parse_args()
     root, skill_dir = detect_layout(pathlib.Path(__file__))
@@ -533,7 +813,7 @@ def main() -> int:
     if args.command == "search":
         return cmd_search(skill_dir, args.query, args.asks, args.oss, args.claude)
     if args.command == "check-links":
-        return cmd_check_links(skill_dir, timeout=args.timeout)
+        return cmd_check_links(skill_dir, timeout=args.timeout, workers=args.workers)
     return 1
 
 

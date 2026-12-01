@@ -79,7 +79,7 @@ class TestCowboyCLI(unittest.TestCase):
             learned = skill_dst / "memory" / "learned.json"
             data = json.loads(learned.read_text(encoding="utf-8"))
             data["learned_axes"] = ["token=sk-test123456"]
-            learned.write_text(json.dumps(data), encoding="utf-8")
+            learned.write_text(json.dumps(data) + "\n", encoding="utf-8")
 
             buf = io.StringIO()
             with redirect_stdout(buf):
@@ -89,7 +89,7 @@ class TestCowboyCLI(unittest.TestCase):
 
             # 2) Email injection via a linked/junctioned memory directory
             data["learned_axes"] = []
-            learned.write_text(json.dumps(data), encoding="utf-8")
+            learned.write_text(json.dumps(data) + "\n", encoding="utf-8")
             linked_mem = tmp_path / "external_memory"
             shutil.copytree(skill_dst / "memory", linked_mem)
             shutil.rmtree(skill_dst / "memory")
@@ -98,7 +98,7 @@ class TestCowboyCLI(unittest.TestCase):
                 ext_learned = linked_mem / "learned.json"
                 ext_data = json.loads(ext_learned.read_text(encoding="utf-8"))
                 ext_data["learned_axes"] = ["contact user@example.com"]
-                ext_learned.write_text(json.dumps(ext_data), encoding="utf-8")
+                ext_learned.write_text(json.dumps(ext_data) + "\n", encoding="utf-8")
 
                 buf2 = io.StringIO()
                 with redirect_stdout(buf2):
@@ -211,7 +211,7 @@ class TestCowboyCLI(unittest.TestCase):
             inst_learned = installed_dir / "memory" / "learned.json"
             payload = json.loads(inst_learned.read_text(encoding="utf-8"))
             payload["learned_axes"] = ["SENTINEL_V11"]
-            inst_learned.write_text(json.dumps(payload), encoding="utf-8")
+            inst_learned.write_text(json.dumps(payload) + "\n", encoding="utf-8")
             self.assertEqual(json.loads(repo_learned.read_text(encoding="utf-8"))["learned_axes"], ["SENTINEL_V11"])
 
             # 3) Standalone verify inside linked install must succeed without scanning data/sources/prompt-cowboy--5.md
@@ -246,7 +246,7 @@ class TestCowboyCLI(unittest.TestCase):
             copy_learned = installed_dir / "memory" / "learned.json"
             cp_payload = json.loads(copy_learned.read_text(encoding="utf-8"))
             cp_payload["learned_axes"] = ["COPY_SENTINEL"]
-            copy_learned.write_text(json.dumps(cp_payload), encoding="utf-8")
+            copy_learned.write_text(json.dumps(cp_payload) + "\n", encoding="utf-8")
             custom_tpl = installed_dir / "library" / "user-templates" / "my-note.md"
             custom_tpl.parent.mkdir(parents=True, exist_ok=True)
             custom_tpl.write_text("# My Saved Note\n", encoding="utf-8")
