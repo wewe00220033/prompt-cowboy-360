@@ -10,27 +10,28 @@ cd prompt-cowboy-360
 ```
 
 ### Windows (PowerShell)
-- تثبيت متصل بالريبو في Antigravity (الافتراضي `-Link`):
+- تثبيت متصل بالريبو في Antigravity (الافتراضي `-Link` — أو صراحةً `-Antigravity`):
   `powershell -ExecutionPolicy Bypass -File scripts/install.ps1`
-- تثبيت متصل بالريبو في Antigravity + OpenCode + Claude Code معاً:
+- تثبيت متصل بالريبو في Antigravity + OpenCode + Claude Code معاً (مع خيار `-Commands` لإضافة أوامر السلاش الاختيارية في OpenCode وClaude):
   `powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -All`
-- تثبيت نسخة مستقلة بالكامل مع حفظ الذاكرة عند التحديث (`-Copy`):
+- تثبيت نسخة مستقلة بالكامل مع حفظ الذاكرة (`learned.json` و`user-profile.local.json`) والقوالب المتداخلة عند التحديث (`-Copy`):
   `powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Copy -All`
 - إلغاء التثبيت بأمان (يفك الروابط فقط دون لمس ملفات الريبو ويحتفظ بنسخة احتياطية للملفات المستقلة):
   `powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Uninstall -All`
 
 ### macOS / Linux (Bash)
-- تثبيت متصل بالريبو في Antigravity (الافتراضي `--link`):
+- تثبيت متصل بالريبو في Antigravity (الافتراضي `--link` على Linux/macOS؛ أما على Windows فيُمنع النسخ الصامت في Git Bash ويُستخدم `install.ps1` أو `--copy`):
   `bash scripts/install.sh`
-- تثبيت متصل بالريبو في Antigravity + OpenCode + Claude Code معاً:
+- تثبيت متصل بالريبو في Antigravity + OpenCode + Claude Code معاً (ومع `--commands` لنسخ محوّلات `/cowboy` و`/cowboy-save`):
   `bash scripts/install.sh --all`
-- تثبيت نسخة مستقلة بالكامل مع حفظ الذاكرة عند التحديث (`--copy`):
+- تثبيت نسخة مستقلة بالكامل مع حفظ الذاكرة والقوالب المتداخلة عند التحديث (`--copy`):
   `bash scripts/install.sh --copy --all`
 - إلغاء التثبيت:
   `bash scripts/install.sh --uninstall --all`
 
-> - **الوضع الافتراضي (`-Link` / `--link`):** ينسخ `SKILL.md` و`settings.json` و`data/catalog.json` و`scripts/cowboy.py` داخل مسار المهارة، ويربط المجلدات المشتركة `memory/` و`library/` و`references/` بروابط حية (`Junction` في Windows و`Symlink` في Linux/macOS) إلى المستودع بحيث تشارك المحررات الثلاثة نفس الذاكرة والقوالب والمراجع وتُرفع التحديثات بسهولة على GitHub.
-> - **وضع الاستقلال (`-Copy` / `--copy`):** ينسخ المهارة كاملة نسخةً مستقلة من أي مجلد مشروع مع نقل وحفظ `memory/learned.json` وقوالب `library/user-templates/` تلقائياً عند كل تحديث.
+> - **الوضع الافتراضي (`-Link` / `--link`):** ينسخ `SKILL.md` و`settings.json` و`data/catalog.json` و`scripts/cowboy.py` داخل مسار المهارة، ويربط المجلدات المشتركة `memory/` و`library/` و`references/` بروابط حية (`Junction` في Windows و`Symlink` في Linux/macOS) إلى المستودع بحيث تشارك المحررات الثلاثة نفس الذاكرة والقوالب والمراجع وتُرفع التحديثات بسهولة على GitHub. وإذا انتقلت من `Copy` إلى `Link` وفي التثبيت السابق بيانات محلية، ينبّهك المثبّت لمسار النسخة الاحتياطية في `.backups/` (لأن الحد المحفوظ نسختان فقط).
+> - **وضع الاستقلال (`-Copy` / `--copy`):** ينسخ المهارة كاملة نسخةً مستقلة من أي مجلد مشروع مع نقل وحفظ `memory/learned.json` و`memory/user-profile.local.json` وكل شجرة قوالب `library/user-templates/` تلقائياً عند كل تحديث.
+> - **أوامر السلاش (`-Commands` / `--commands`):** Antigravity يفعّل `/prompt-cowboy` تلقائياً من المهارة، بينما يضيف هذا الخيار الاختياري ملفَي `commands/cowboy.md` و`commands/cowboy-save.md` إلى `~/.config/opencode/commands/` و`~/.claude/commands/`.
 
 ---
 
