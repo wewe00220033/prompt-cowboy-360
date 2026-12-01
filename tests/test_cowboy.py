@@ -259,7 +259,7 @@ class TestCowboyCLI(unittest.TestCase):
     def test_v12_guards_schema_and_skill_invariants(self) -> None:
         skill_dir = REPO_ROOT / "skills" / "prompt-cowboy"
         settings = json.loads((skill_dir / "settings.json").read_text(encoding="utf-8"))
-        self.assertEqual(settings.get("version"), "1.2.0")
+        self.assertEqual(settings.get("version"), "1.3.0")
         self.assertIs(settings.get("coaching_tip_enabled"), True)
         self.assertEqual(
             settings.get("blast_radius_guard"),

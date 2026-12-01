@@ -14,6 +14,8 @@ import socket
 import ssl
 import subprocess
 import sys
+import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -784,6 +786,207 @@ def cmd_check_links(skill_dir: pathlib.Path, timeout: float = 7.0, workers: int 
     return 0 if not bad else 1
 
 
+def _acquire_lock(lock_path: pathlib.Path, retries: int = 25) -> None:
+    for _ in range(retries):
+        try:
+            fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.close(fd)
+            return
+        except FileExistsError:
+            time.sleep(0.02)
+    raise TimeoutError(f"Could not acquire lock file: {lock_path}")
+
+
+def _atomic_write_text(target: pathlib.Path, content: str) -> None:
+    """Atomically write UTF-8 LF text via lock + same-dir temp file + fsync + os.replace."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_symlink():
+        raise ValueError(f"Refusing to write through file symlink: {target}")
+    if not content.endswith("\n"):
+        content += "\n"
+    lock_path = target.parent / f".{target.name}.lock"
+    _acquire_lock(lock_path)
+    tmp_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=target.parent,
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = handle.name
+            handle.write(content.encode("utf-8"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target)
+        tmp_path = None
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+        try:
+            lock_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _is_same_or_inside(path: pathlib.Path, base: pathlib.Path) -> bool:
+    return path == base or base in path.parents
+
+
+def _fail_if_blocked_by_gates(
+    text: str,
+    label: str,
+    *,
+    is_json: bool = False,
+) -> list[str]:
+    return scan_text_redacted(
+        text,
+        label,
+        is_json=is_json,
+        check_price=True,
+        check_secret=True,
+        check_email=True,
+    )
+
+
+def cmd_save(
+    skill_dir: pathlib.Path,
+    axis: str | None = None,
+    template_src: str | None = None,
+    name: str | None = None,
+    local_only: bool = False,
+) -> int:
+    """Atomically save a deduplicated preference axis or user template after full security gating."""
+    if not axis and not template_src:
+        print("[FAIL] Provide --axis and/or --template to save.")
+        return 1
+    if local_only and not axis:
+        print("[FAIL] --local is only valid together with --axis.")
+        return 1
+
+    settings = load_json(skill_dir / "settings.json")
+    paths_cfg = settings.get("paths", {})
+    protected_targets = {
+        resolve_rel(skill_dir, paths_cfg.get("profile", "./memory/user-profile.json")),
+        resolve_rel(skill_dir, paths_cfg.get("library_index", "./library/index.json")),
+        (skill_dir / "library" / "templates").resolve(),
+        (skill_dir / "settings.json").resolve(),
+    }
+
+    if axis is not None:
+        axis_clean = axis.strip()
+        if not axis_clean:
+            print("[FAIL] --axis text must not be empty.")
+            return 1
+        hits = _fail_if_blocked_by_gates(axis_clean, "save --axis", is_json=False)
+        if hits:
+            print("[FAIL] Save blocked by security/price gate:")
+            for h in hits:
+                print(f"  - {h}")
+            return 1
+
+        rel_key = "profile_local" if local_only else "save_profile"
+        default_rel = "./memory/user-profile.local.json" if local_only else "./memory/learned.json"
+        rel_str = str(paths_cfg.get(rel_key, default_rel))
+        raw_leaf = skill_dir / rel_str
+        target = raw_leaf.parent.resolve() / raw_leaf.name
+
+        if raw_leaf.is_symlink() or target.is_symlink():
+            print(f"[FAIL] Refusing to overwrite file symlink: {raw_leaf}")
+            return 1
+        target_canon = target.resolve() if target.exists() else target.parent.resolve() / target.name
+        if any(_is_same_or_inside(target_canon, p) for p in protected_targets):
+            print(f"[FAIL] Refusing to modify protected read-only file: {target}")
+            return 1
+
+        if target.exists():
+            try:
+                payload = load_json(target)
+            except Exception as exc:
+                print(f"[FAIL] Existing target JSON is invalid ({target}): {exc}")
+                return 1
+            if not isinstance(payload, dict):
+                print(f"[FAIL] Target JSON root must be an object: {target}")
+                return 1
+        else:
+            if not local_only:
+                print(f"[FAIL] Shared memory file missing: {target}")
+                return 1
+            payload = {"schema_version": "1.0", "learned_axes": []}
+
+        axes = payload.get("learned_axes")
+        if axes is None and local_only:
+            axes = []
+            payload["learned_axes"] = axes
+        if not isinstance(axes, list):
+            print(f"[FAIL] Target field learned_axes must be a list: {target}")
+            return 1
+
+        added = axis_clean not in axes
+        if added:
+            axes.append(axis_clean)
+        serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+        ser_hits = _fail_if_blocked_by_gates(serialized, str(target), is_json=True)
+        if ser_hits:
+            print("[FAIL] Save blocked by security/price gate:")
+            for h in ser_hits:
+                print(f"  - {h}")
+            return 1
+
+        try:
+            _atomic_write_text(target, serialized)
+        except Exception as exc:
+            print(f"[FAIL] Atomic write failed for {target}: {exc}")
+            return 1
+        action = "Saved" if added else "Already present in"
+        print(f"[OK] {action} {target} (learned_axes={len(axes)})")
+
+    if template_src is not None:
+        src_path = pathlib.Path(template_src)
+        if not src_path.is_file():
+            print(f"[FAIL] Template source file not found: {src_path}")
+            return 1
+        tpl_text = src_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        if not tpl_text.strip():
+            print(f"[FAIL] Template source file is empty: {src_path}")
+            return 1
+        tpl_hits = _fail_if_blocked_by_gates(tpl_text, src_path.name, is_json=False)
+        if tpl_hits:
+            print("[FAIL] Save blocked by security/price gate:")
+            for h in tpl_hits:
+                print(f"  - {h}")
+            return 1
+
+        slug = (name or src_path.stem).strip()
+        if slug.lower().endswith(".md"):
+            slug = slug[:-3]
+        if slug.lower() == ".gitkeep" or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", slug):
+            print(f"[FAIL] Invalid template slug name '{slug}': use [A-Za-z0-9][A-Za-z0-9._-]{{0,63}}")
+            return 1
+
+        save_tpl_dir = resolve_rel(skill_dir, str(paths_cfg.get("save_templates", "./library/user-templates/")))
+        dst_tpl = save_tpl_dir / f"{slug}.md"
+        if dst_tpl.is_symlink() or any(_is_same_or_inside(dst_tpl.parent.resolve(), p) for p in protected_targets):
+            print(f"[FAIL] Invalid or protected template destination: {dst_tpl}")
+            return 1
+        if dst_tpl.parent.resolve() != save_tpl_dir:
+            print(f"[FAIL] Template path traversal rejected: {dst_tpl}")
+            return 1
+
+        try:
+            _atomic_write_text(dst_tpl, tpl_text)
+        except Exception as exc:
+            print(f"[FAIL] Atomic write failed for {dst_tpl}: {exc}")
+            return 1
+        print(f"[OK] Saved user template -> {dst_tpl}")
+
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Prompt Cowboy 360° deterministic CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -801,6 +1004,12 @@ def main() -> int:
     p_links.add_argument("--timeout", type=float, default=7.0, help="HTTP request timeout in seconds")
     p_links.add_argument("--workers", type=int, default=8, help="Concurrent HTTP workers (default: 8)")
 
+    p_save = sub.add_parser("save", help="Atomically save an approved axis or user template with security gating")
+    p_save.add_argument("--axis", help="Preference/rule string to append to learned_axes")
+    p_save.add_argument("--template", help="Path to Markdown template file to save under user-templates")
+    p_save.add_argument("--name", help="Optional safe template filename/slug (without .md)")
+    p_save.add_argument("--local", action="store_true", help="Write --axis to private user-profile.local.json")
+
     args = parser.parse_args()
     root, skill_dir = detect_layout(pathlib.Path(__file__))
 
@@ -814,6 +1023,8 @@ def main() -> int:
         return cmd_search(skill_dir, args.query, args.asks, args.oss, args.claude)
     if args.command == "check-links":
         return cmd_check_links(skill_dir, timeout=args.timeout, workers=args.workers)
+    if args.command == "save":
+        return cmd_save(skill_dir, axis=args.axis, template_src=args.template, name=args.name, local_only=args.local)
     return 1
 
 
