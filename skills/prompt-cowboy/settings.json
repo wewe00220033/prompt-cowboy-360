@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "language": "ar-EG",
   "default_mode": "auto",
   "modes": ["editor", "generator", "catalog"],
@@ -14,6 +14,18 @@
   "restate_before_questions": true,
   "hard_gate_modes": ["editor"],
   "generator_summary_before_prompt": true,
+  "coaching_tip_enabled": true,
+  "blast_radius_guard": {
+    "enabled": true,
+    "require_test_if_touched": true,
+    "forbid_unrelated_edits": true
+  },
+  "verification_triggers": [
+    "touches_working_code",
+    "file_changed_since_last_read",
+    "another_agent_edited_same_file",
+    "sensitive_path"
+  ],
   "max_blindspots_per_round": 1,
   "catalog_min_tools": 135,
   "scan_limits": {
