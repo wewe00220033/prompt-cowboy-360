@@ -1,11 +1,13 @@
 [CmdletBinding()]
 param(
+    [switch]$Antigravity,
     [switch]$OpenCode,
     [switch]$Claude,
     [switch]$All,
     [switch]$Uninstall,
     [switch]$Link,
     [switch]$Copy,
+    [switch]$Commands,
     [string]$AntigravityRoot = (Join-Path $HOME ".gemini\config\skills"),
     [string]$OpenCodeRoot = $(if ($env:XDG_CONFIG_HOME) { Join-Path $env:XDG_CONFIG_HOME "opencode\skills" } else { Join-Path $HOME ".config\opencode\skills" }),
     [string]$ClaudeRoot = (Join-Path $HOME ".claude\skills")
@@ -18,14 +20,20 @@ if ($Link -and $Copy) {
 }
 $UseLink = -not $Copy
 
+$isWindowsHost = ($env:OS -eq "Windows_NT") -or ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT)
+if ($UseLink -and (-not $Uninstall) -and (-not $isWindowsHost)) {
+    throw "Windows Junctions require Windows. On Linux/macOS run 'bash scripts/install.sh --link' or pass -Copy."
+}
+
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $SkillName = "prompt-cowboy"
 $SkillSrc = Join-Path (Join-Path $RepoRoot "skills") $SkillName
 $CatalogSrc = Join-Path (Join-Path $RepoRoot "data") "catalog.json"
 $CliSrc = Join-Path (Join-Path $RepoRoot "scripts") "cowboy.py"
+$CommandsSrc = Join-Path $RepoRoot "commands"
 $SharedSubdirs = @("memory", "library", "references")
 
-if (-not (Test-Path -LiteralPath (Join-Path $SkillSrc "SKILL.md"))) {
+if ((-not $Uninstall) -and (-not (Test-Path -LiteralPath (Join-Path $SkillSrc "SKILL.md")))) {
     throw "Missing SKILL.md at $SkillSrc"
 }
 
@@ -72,7 +80,7 @@ function Remove-TreeSafe([string]$Path) {
     }
 }
 
-function Copy-RealTreeSafe([string]$Src, [string]$Dst) {
+function Copy-RealTreeSafe([string]$Src, [string]$Dst, [string[]]$ExcludeNames = @()) {
     $srcItem = Get-ItemForceSafe -Path $Src
     if ($null -eq $srcItem) { return }
     if (($srcItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
@@ -84,9 +92,12 @@ function Copy-RealTreeSafe([string]$Src, [string]$Dst) {
             if (($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
                 continue
             }
+            if ($ExcludeNames -contains $child.Name) {
+                continue
+            }
             $targetChild = Join-Path $Dst $child.Name
             if ($child.PSIsContainer) {
-                Copy-RealTreeSafe -Src $child.FullName -Dst $targetChild
+                Copy-RealTreeSafe -Src $child.FullName -Dst $targetChild -ExcludeNames $ExcludeNames
             } else {
                 Copy-Item -LiteralPath $child.FullName -Destination $targetChild -Force
             }
@@ -106,12 +117,12 @@ function Invoke-PruneBackups([string]$BackupDir, [string]$Prefix, [int]$Keep = 2
 
 function Backup-And-Remove([string]$Dst, [string]$SkillsBase) {
     $dstItem = Get-ItemForceSafe -Path $Dst
-    if ($null -eq $dstItem) { return }
+    if ($null -eq $dstItem) { return $null }
 
     if (($dstItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
         Remove-ReparsePointOnly -Path $Dst
         Write-Host "[prompt-cowboy] Detached existing link: $Dst"
-        return
+        return $null
     }
 
     $backupRoot = Join-Path $SkillsBase ".backups"
@@ -121,38 +132,102 @@ function Backup-And-Remove([string]$Dst, [string]$SkillsBase) {
     Write-Host "[prompt-cowboy] Backed up existing install to: $bak"
     Invoke-PruneBackups -BackupDir $backupRoot -Prefix ($SkillName + "_") -Keep 2
     Remove-TreeSafe -Path $Dst
+    return $bak
+}
+
+function Test-HasLocalCopyData([string]$Dst) {
+    $memDir = Join-Path $Dst "memory"
+    $libDir = Join-Path $Dst "library"
+    $localProfile = Join-Path $memDir "user-profile.local.json"
+    $learnedPath = Join-Path $memDir "learned.json"
+    $userTplDir = Join-Path $libDir "user-templates"
+
+    if ((-not (Test-IsReparsePoint -Path $memDir)) -and (-not (Test-IsReparsePoint -Path $localProfile)) -and (Test-Path -LiteralPath $localProfile)) {
+        return $true
+    }
+    if ((-not (Test-IsReparsePoint -Path $libDir)) -and (-not (Test-IsReparsePoint -Path $userTplDir)) -and (Test-Path -LiteralPath $userTplDir)) {
+        $nonKeep = Get-ChildItem -LiteralPath $userTplDir -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object {
+            ($_.Name -ne ".gitkeep") -and (($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -eq 0)
+        } | Select-Object -First 1
+        if ($nonKeep) { return $true }
+    }
+    if ((-not (Test-IsReparsePoint -Path $memDir)) -and (-not (Test-IsReparsePoint -Path $learnedPath)) -and (Test-Path -LiteralPath $learnedPath)) {
+        $srcLearned = Join-Path (Join-Path $SkillSrc "memory") "learned.json"
+        if (Test-Path -LiteralPath $srcLearned) {
+            $a = (Get-Content -LiteralPath $learnedPath -Raw -Encoding UTF8) -replace "`r`n", "`n"
+            $b = (Get-Content -LiteralPath $srcLearned -Raw -Encoding UTF8) -replace "`r`n", "`n"
+            if ($a -ne $b) { return $true }
+        }
+    }
+    return $false
+}
+
+function Install-CommandsTarget([string]$SkillsBase, [string]$Label) {
+    if (-not $Commands) { return }
+    if (($Label -eq "Antigravity") -or (-not (Test-Path -LiteralPath $CommandsSrc))) { return }
+    $cmdDir = Join-Path (Split-Path -Parent $SkillsBase) "commands"
+    New-Item -ItemType Directory -Path $cmdDir -Force | Out-Null
+    foreach ($fname in @("cowboy.md", "cowboy-save.md")) {
+        $srcFile = Join-Path $CommandsSrc $fname
+        if (Test-Path -LiteralPath $srcFile) {
+            Copy-Item -LiteralPath $srcFile -Destination (Join-Path $cmdDir $fname) -Force
+        }
+    }
+    Write-Host "[prompt-cowboy] Installed optional commands ($Label) -> $cmdDir"
+}
+
+function Uninstall-CommandsTarget([string]$SkillsBase, [string]$Label) {
+    if (-not $Commands) { return }
+    if ($Label -eq "Antigravity") { return }
+    $cmdDir = Join-Path (Split-Path -Parent $SkillsBase) "commands"
+    foreach ($fname in @("cowboy.md", "cowboy-save.md")) {
+        $dstFile = Join-Path $cmdDir $fname
+        if (Test-Path -LiteralPath $dstFile) {
+            Remove-Item -LiteralPath $dstFile -Force
+        }
+    }
 }
 
 function Install-Target([string]$SkillsBase, [string]$Label) {
     $dst = Join-Path $SkillsBase $SkillName
     New-Item -ItemType Directory -Path $SkillsBase -Force | Out-Null
 
+    $warnCopyToLink = $false
+    if ($UseLink -and (Get-ItemForceSafe -Path $dst) -and (-not (Test-IsReparsePoint -Path $dst))) {
+        $warnCopyToLink = Test-HasLocalCopyData -Dst $dst
+    }
+
     $preserveRoot = $null
     if (-not $UseLink -and (Get-ItemForceSafe -Path $dst) -and (-not (Test-IsReparsePoint -Path $dst))) {
         $memDir = Join-Path $dst "memory"
         $libDir = Join-Path $dst "library"
         $learnedPath = Join-Path $memDir "learned.json"
+        $localProfilePath = Join-Path $memDir "user-profile.local.json"
         $userTplDir = Join-Path $libDir "user-templates"
-        $hasLearned = (-not (Test-IsReparsePoint -Path $memDir)) -and (Test-Path -LiteralPath $learnedPath)
+        $hasLearned = (-not (Test-IsReparsePoint -Path $memDir)) -and (-not (Test-IsReparsePoint -Path $learnedPath)) -and (Test-Path -LiteralPath $learnedPath)
+        $hasLocalProfile = (-not (Test-IsReparsePoint -Path $memDir)) -and (-not (Test-IsReparsePoint -Path $localProfilePath)) -and (Test-Path -LiteralPath $localProfilePath)
         $hasTemplates = (-not (Test-IsReparsePoint -Path $libDir)) -and (-not (Test-IsReparsePoint -Path $userTplDir)) -and (Test-Path -LiteralPath $userTplDir)
-        if ($hasLearned -or $hasTemplates) {
+        if ($hasLearned -or $hasLocalProfile -or $hasTemplates) {
             $preserveRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("cowboy_preserve_" + [System.Guid]::NewGuid().ToString("N"))
             New-Item -ItemType Directory -Path $preserveRoot -Force | Out-Null
             if ($hasLearned) {
                 Copy-Item -LiteralPath $learnedPath -Destination (Join-Path $preserveRoot "learned.json") -Force
             }
+            if ($hasLocalProfile) {
+                Copy-Item -LiteralPath $localProfilePath -Destination (Join-Path $preserveRoot "user-profile.local.json") -Force
+            }
             if ($hasTemplates) {
                 $preserveTpl = Join-Path $preserveRoot "user-templates"
-                New-Item -ItemType Directory -Path $preserveTpl -Force | Out-Null
-                Get-ChildItem -LiteralPath $userTplDir -File | Where-Object { $_.Name -ne ".gitkeep" } | ForEach-Object {
-                    Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $preserveTpl $_.Name) -Force
-                }
+                Copy-RealTreeSafe -Src $userTplDir -Dst $preserveTpl -ExcludeNames @(".gitkeep")
             }
         }
     }
 
     try {
-        Backup-And-Remove -Dst $dst -SkillsBase $SkillsBase
+        $bak = Backup-And-Remove -Dst $dst -SkillsBase $SkillsBase
+        if ($warnCopyToLink -and $bak) {
+            Write-Warning "[prompt-cowboy] Local Copy data backed up to $bak (only 2 backups retained; migrate manually before 2 future reinstalls)."
+        }
 
         if ($UseLink) {
             New-Item -ItemType Directory -Path $dst -Force | Out-Null
@@ -183,21 +258,25 @@ function Install-Target([string]$SkillsBase, [string]$Label) {
         }
 
         if ($preserveRoot) {
+            $dstMem = Join-Path $dst "memory"
             $savedLearned = Join-Path $preserveRoot "learned.json"
             if (Test-Path -LiteralPath $savedLearned) {
-                $dstMem = Join-Path $dst "memory"
                 New-Item -ItemType Directory -Path $dstMem -Force | Out-Null
                 Copy-Item -LiteralPath $savedLearned -Destination (Join-Path $dstMem "learned.json") -Force
+            }
+            $savedLocalProfile = Join-Path $preserveRoot "user-profile.local.json"
+            if (Test-Path -LiteralPath $savedLocalProfile) {
+                New-Item -ItemType Directory -Path $dstMem -Force | Out-Null
+                Copy-Item -LiteralPath $savedLocalProfile -Destination (Join-Path $dstMem "user-profile.local.json") -Force
             }
             $savedTplDir = Join-Path $preserveRoot "user-templates"
             if (Test-Path -LiteralPath $savedTplDir) {
                 $dstTplDir = Join-Path $dst "library\user-templates"
-                New-Item -ItemType Directory -Path $dstTplDir -Force | Out-Null
-                Get-ChildItem -LiteralPath $savedTplDir -File | ForEach-Object {
-                    Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $dstTplDir $_.Name) -Force
-                }
+                Copy-RealTreeSafe -Src $savedTplDir -Dst $dstTplDir
             }
         }
+
+        Install-CommandsTarget -SkillsBase $SkillsBase -Label $Label
 
         $modeTag = if ($UseLink) { "Link" } else { "Copy" }
         Write-Host "[prompt-cowboy] Installed ($Label, Mode=$modeTag) -> $dst"
@@ -211,11 +290,12 @@ function Install-Target([string]$SkillsBase, [string]$Label) {
 function Uninstall-Target([string]$SkillsBase, [string]$Label) {
     $dst = Join-Path $SkillsBase $SkillName
     if (Get-ItemForceSafe -Path $dst) {
-        Backup-And-Remove -Dst $dst -SkillsBase $SkillsBase
+        $null = Backup-And-Remove -Dst $dst -SkillsBase $SkillsBase
         Write-Host "[prompt-cowboy] Uninstalled ($Label) from $dst"
     } else {
         Write-Host "[prompt-cowboy] Not found ($Label): $dst"
     }
+    Uninstall-CommandsTarget -SkillsBase $SkillsBase -Label $Label
 }
 
 $targets = @()
@@ -224,9 +304,10 @@ if ($All) {
     $targets += @{ Base = $OpenCodeRoot; Label = "OpenCode" }
     $targets += @{ Base = $ClaudeRoot; Label = "Claude Code" }
 } else {
-    if (-not $OpenCode -and -not $Claude) {
+    if (-not $Antigravity -and -not $OpenCode -and -not $Claude) {
         $targets += @{ Base = $AntigravityRoot; Label = "Antigravity" }
     } else {
+        if ($Antigravity) { $targets += @{ Base = $AntigravityRoot; Label = "Antigravity" } }
         if ($OpenCode) { $targets += @{ Base = $OpenCodeRoot; Label = "OpenCode" } }
         if ($Claude) { $targets += @{ Base = $ClaudeRoot; Label = "Claude Code" } }
     }
