@@ -256,6 +256,51 @@ class TestCowboyCLI(unittest.TestCase):
             self.assertEqual(json.loads(copy_learned.read_text(encoding="utf-8"))["learned_axes"], ["COPY_SENTINEL"])
             self.assertTrue(custom_tpl.is_file())
 
+    def test_v12_guards_schema_and_skill_invariants(self) -> None:
+        skill_dir = REPO_ROOT / "skills" / "prompt-cowboy"
+        settings = json.loads((skill_dir / "settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(settings.get("version"), "1.2.0")
+        self.assertIs(settings.get("coaching_tip_enabled"), True)
+        self.assertEqual(
+            settings.get("blast_radius_guard"),
+            {
+                "enabled": True,
+                "require_test_if_touched": True,
+                "forbid_unrelated_edits": True,
+            },
+        )
+        self.assertEqual(
+            settings.get("verification_triggers"),
+            [
+                "touches_working_code",
+                "file_changed_since_last_read",
+                "another_agent_edited_same_file",
+                "sensitive_path",
+            ],
+        )
+
+        profile = json.loads((skill_dir / "memory" / "user-profile.json").read_text(encoding="utf-8"))
+        self.assertNotIn("learned_axes", profile)
+        self.assertIs(profile["engineering_defaults"].get("prefer_clean_root_cause_no_patchwork"), True)
+
+        skill_text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        self.assertLessEqual(len(skill_text.splitlines()), 100)
+        phase2_section = skill_text.split("### Phase 2", 1)[1].split("### Phase 3", 1)[0]
+        self.assertIn("Never write", phase2_section)
+        for token in (
+            "risk_files",
+            "untouched_working_guards",
+            "LastWriteTime",
+            "mtime",
+            "blast_radius_guard",
+            "verification_triggers",
+            "coaching_tip_enabled",
+        ):
+            self.assertIn(token, skill_text)
+
+        standalone_text = (REPO_ROOT / "prompts" / "STANDALONE-COWBOY-PROMPT.md").read_text(encoding="utf-8")
+        self.assertIn("<regression_guards>", standalone_text)
+
 
 if __name__ == "__main__":
     unittest.main()
