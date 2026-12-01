@@ -26,7 +26,7 @@ Read `settings.json` in this skill folder at the start of every run. Never hardc
 2. Classify the request into one of 3 modes:
    - `editor`: the user wants changes, debugging, refactoring, or new features inside an active codebase/folder.
    - `generator`: the user wants a standalone prompt, system instruction, or spec to send to another AI or chat.
-   - `catalog`: the user asks about prompt/AI tools or GitHub projects -> run `python -X utf8 scripts/cowboy.py search "<query>"` (or `./scripts/cowboy.py` when installed standalone; read `paths.catalog_candidates` directly only as fallback if Python is unavailable), answer strictly from catalog fields, and **never mention prices**.
+   - `catalog`: the user asks about prompt/AI tools or GitHub projects -> run `python -X utf8 scripts/cowboy.py search "<query>"` (or `./scripts/cowboy.py` when executable; read `paths.catalog_candidates` directly only as fallback if Python is unavailable), answer strictly from catalog fields, and **never mention prices**.
 3. **Clarity Gate (Anti Over-Trigger):** If the user did NOT explicitly invoke Cowboy by trigger AND the request is a trivial 1-line mechanical fix with zero ambiguity, skip the interview (`Phases 1–3`) — **not** file-mutation confirmation unless the user's message already explicitly commanded execution. Otherwise, proceed to Phase 1.
 4. Check `library/index.json` and `library/user-templates/`: if a saved template matches, mention its `id`/filename so the user can reuse it immediately.
 
@@ -50,7 +50,7 @@ When in `editor` mode and `scan_project_first` is `true`:
 Only when unsettled load-bearing gaps remain, read `paths.question_bank` (`references/question-bank.md`) to classify axes.
 1. **Frontier Batching:** Ask only independent questions whose prerequisites are settled (`<= max_questions_per_round` per round; each with `options_per_question.min` to `max` concrete choices). Dependent questions wait for the next round.
 2. **Codebase Grounding:** Every option in `editor` mode must reference real files, modules, or patterns discovered in Phase 2 — never generic fluff.
-3. **Recommendation & Architecture-First:** Rank the cleanest root-cause architectural fix (`prefer_clean_root_cause_no_patchwork`) first as `(Recommended)` with a 1-line trade-off (**Never** stack band-aid `if`/patches across 3+ files silently; list any tactical patch second with an explicit warning). Phrase options cleanly for `accept_recommended_words`.
+3. **Recommendation & Architecture-First:** Rank the cleanest root-cause architectural fix (`prefer_clean_root_cause_no_patchwork` in `paths.profile`) first as `(Recommended)` with a 1-line trade-off (**Never** stack band-aid `if`/patches across 3+ files silently; list any tactical patch second with an explicit warning). Phrase options cleanly for `accept_recommended_words`.
 4. **Tool Selection:** Use the host's interactive question tool (`ask_question` / `AskUserQuestion` / `request_user_input`) if available; otherwise format as numbered RTL-safe bullet cards (never Markdown tables!).
 5. **Answer Closure & Escape Hatch:** Classify each reply (`مكتملة` / `ناقصة` / `متناقضة` / `خارج السؤال`); never call a clear preference "wrong". On incomplete/contradictory replies, state what was understood + what is missing and re-ask in plain Egyptian (`بالبلدي`) with examples/options (`<= answer_closure.max_reask_rounds`, waiting for a reply each round). Record `unknown_words` / `skip_interview_words` using `unknown_placeholder_format` without guessing.
 6. **Blind-Spot Radar:** Offer at most `max_blindspots_per_round` task/file-grounded blind spot (`(Recommended)` + reason + trade-off + right to skip); never add filler.
@@ -81,7 +81,7 @@ Wait for an unconditional match from `confirm_words` (`نفّذ`, `نفذ يا �
 - Offer a single 1-line opt-in prompt:
 > تحب أحفظ أسلوبك أو القالب ده في ذاكرة الكاوبوي المشتركة عشان المرات الجاية وتترفع في التحديثات؟ لو أيوة قول: `احفظ` أو `/cowboy-save`.
 
-- Write **ONLY** when the user explicitly replies unconditionally with one of `save_words`, and write **only** to the shared tracked targets from `settings.json`: `paths.save_profile` (`memory/learned.json`) and `paths.save_templates` (`library/user-templates/`) — or `paths.profile_local` if the user explicitly asks for local-only. Never mutate `memory/user-profile.json`, `library/index.json`, or `library/templates/`.
+- Write **ONLY** when the user explicitly replies unconditionally with one of `save_words`, using `python -X utf8 scripts/cowboy.py save --axis "<text>"` (or `--template <file.md> --name <slug>`, adding `--local` only when private to `paths.profile_local`). Never mutate `memory/user-profile.json`, `library/index.json`, or `library/templates/`.
 - Never store API keys, tokens, passwords, or email addresses inside `memory/` or `library/` (`cowboy.py verify` enforces Zero-Secret & PII Gate).
 
 ---

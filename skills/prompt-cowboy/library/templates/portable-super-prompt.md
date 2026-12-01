@@ -17,6 +17,10 @@
 - [القيود والممنوعات الصريحة — تبدأ بـ "ممنوع" أو "Do NOT"]
 </constraints>
 
+<regression_guards>
+- ممنوع لمس أو كسر أي ملف أو سلوك شغال خارج النطاق المعتمد (`untouched_working_guards`)، وأي جزء مشترك يُلمس يلزم تنبيهه وإعادة اختباره (`risk_files`).
+</regression_guards>
+
 <output_format>
 [الشكل النهائي الدقيق للمخرج واللغة والطول]
 </output_format>
@@ -26,6 +30,6 @@
 </uncertainty>
 
 <verification>
-قبل تسليم الرد النهائي، راجع كل قيد في <constraints> وتحقق من استيفاء <output_format> بالكامل.
+قبل تسليم الرد النهائي، راجع كل قيد في <constraints> و<regression_guards> وتحقق من استيفاء <output_format> بالكامل.
 </verification>
 ```

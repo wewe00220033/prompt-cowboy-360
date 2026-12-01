@@ -34,6 +34,10 @@
   - *المصدر:* `voyager-crew/voyager` + `sevenreasons/promptcat` + `microsoft/prompty`
   - *التطبيق عندنا:* مجلد `library/` محلي مع فهرس JSON خفيف وقوالب Markdown قابلة للنقل والنسخ أو التطوير الذاتي.
 
+- **9. التوافق المدمج مع أوامر المضيفين (`Native Host Adapters`):**
+  - *المصدر:* توثيق Antigravity الرسمي (`/plan` و`/grill-me` وتفعيل المهارات تلقائياً كـ `/prompt-cowboy`) ووثائق OpenCode وClaude `commands/`
+  - *التطبيق عندنا:* إبقاء `SKILL.md` نقياً بالمعيار الثلاثي، وعزل محوّلات الأوامر الاختيارية (`/cowboy` و`/cowboy-save`) في `commands/` لمنصات OpenCode وClaude دون تكرار التعليمات.
+
 ---
 
 ### تصنيف قوة الأدلة للمصادر المدمجة
