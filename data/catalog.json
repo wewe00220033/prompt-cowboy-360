@@ -15,7 +15,7 @@
       "verified_at": "optional ISO date of live HTTP verification"
     },
     "sources": "Gist report prompt-cowboy--5.md, Bridge report summary, live HTTP checks in verification-report.md, and OSS source inspections",
-    "updated": "2026-11-30"
+    "updated": "2026-12-01"
   },
   "tools": [
     {
@@ -682,21 +682,6 @@
       "oss": "yes",
       "status": "200",
       "note": "Open community prompt catalog. Self-hostable."
-    },
-    {
-      "id": "awesome-gemini-prompts",
-      "name": "Awesome Gemini Prompts",
-      "url": "https://awesomegeminiprompts.tech",
-      "kind": "library",
-      "asks": "no",
-      "memory": "no",
-      "library": "yes",
-      "claude": "none",
-      "free": "yes",
-      "oss": "yes",
-      "status": "timeout",
-      "note": "Report says 1,800+ prompts. Needs live check.",
-      "verified_at": "2026-11-30"
     },
     {
       "id": "raycast",
@@ -2394,6 +2379,169 @@
       ],
       "note": "المرجع التعليمي المفتوح لهندسة البرومبتات وأساليب التفكير والقيود.",
       "trick": "Reference taxonomy of prompting techniques and frameworks"
+    },
+    {
+      "id": "gh-agentskills",
+      "name": "agentskills/agentskills",
+      "url": "https://agentskills.io",
+      "kind": "oss-spec",
+      "asks": "no",
+      "memory": "no",
+      "library": "yes",
+      "claude": "skill",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-12-01",
+      "aliases": [
+        "agentskills",
+        "agent skills spec",
+        "معيار المهارات"
+      ],
+      "note": "المواصفة القياسية المفتوحة لملفات SKILL.md وحقول الـ frontmatter الستة المعتمدة عبر الوكلاء والمحررات.",
+      "trick": "Standardized 6-key SKILL.md frontmatter + portable cross-agent skill directory layout"
+    },
+    {
+      "id": "gh-repomix",
+      "name": "yamadashy/repomix",
+      "url": "https://github.com/yamadashy/repomix",
+      "kind": "oss-cli",
+      "asks": "no",
+      "memory": "no",
+      "library": "no",
+      "claude": "mcp",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-12-01",
+      "aliases": [
+        "repomix",
+        "ريبوميكس"
+      ],
+      "note": "تجميع شجرة المستودع بالكامل في ملف واحد منظم وصديق للذكاء الاصطناعي مع خادم MCP وفحص أمني للأسرار.",
+      "trick": "Single-file AI-friendly repository packing + Secretlint guard + MCP server"
+    },
+    {
+      "id": "gh-gitingest",
+      "name": "coderamp-labs/gitingest",
+      "url": "https://github.com/coderamp-labs/gitingest",
+      "migrated_from": "cyclotruc/gitingest",
+      "kind": "oss-cli",
+      "asks": "no",
+      "memory": "no",
+      "library": "no",
+      "claude": "none",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-12-01",
+      "aliases": [
+        "gitingest",
+        "جيت إنجست"
+      ],
+      "note": "تحويل أي مستودع Git إلى ملخص نصي نظيف جاهز للبرومبت عبر CLI أو استبدال رابط GitHub.",
+      "trick": "Instant repo-to-prompt digest tree + token-budget filtering"
+    },
+    {
+      "id": "gh-fastmcp",
+      "name": "PrefectHQ/fastmcp",
+      "url": "https://github.com/PrefectHQ/fastmcp",
+      "migrated_from": "jlowin/fastmcp",
+      "kind": "oss-framework",
+      "asks": "no",
+      "memory": "no",
+      "library": "no",
+      "claude": "mcp",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-12-01",
+      "aliases": [
+        "fastmcp",
+        "فاست ام سي بي"
+      ],
+      "note": "الإطار القياسي بلغة Python لبناء خوادم وعملاء MCP وتمرير الأدوات والسياق للوكلاء بكتابة مختصرة.",
+      "trick": "Decorator-based Pythonic MCP tool/resource/prompt server composition"
+    },
+    {
+      "id": "gh-deepagents",
+      "name": "langchain-ai/deepagents",
+      "url": "https://github.com/langchain-ai/deepagents",
+      "kind": "oss-framework",
+      "asks": "partial",
+      "memory": "yes",
+      "library": "no",
+      "claude": "none",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-12-01",
+      "aliases": [
+        "deepagents",
+        "ديب ايجنتس"
+      ],
+      "note": "إطار هندسة سياق وتخطيط مهام عميقة للوكلاء المعتمدين على تقسيم الخطوات والوكلاء الفرعيين.",
+      "trick": "Built-in planning tool + virtual filesystem context offloading + subagent delegation"
+    },
+    {
+      "id": "gh-cc-sdd",
+      "name": "gotalab/cc-sdd",
+      "url": "https://github.com/gotalab/cc-sdd",
+      "kind": "oss-skill",
+      "asks": "partial",
+      "memory": "yes",
+      "library": "yes",
+      "claude": "skill",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-12-01",
+      "aliases": [
+        "cc-sdd",
+        "kiro sdd"
+      ],
+      "note": "تطوير مدفوع بالمواصفات (Spec-Driven Development: متطلبات ثم تصميم ثم مهام) يعمل عبر Claude Code وOpenCode وAntigravity.",
+      "trick": "Requirements -> Design -> Tasks approval gates across multi-host agent commands"
+    },
+    {
+      "id": "gh-ruler",
+      "name": "intellectronica/ruler",
+      "url": "https://github.com/intellectronica/ruler",
+      "kind": "oss-cli",
+      "asks": "no",
+      "memory": "yes",
+      "library": "yes",
+      "claude": "native",
+      "free": "yes",
+      "oss": "yes",
+      "status": "200",
+      "verified_at": "2026-12-01",
+      "aliases": [
+        "ruler",
+        "رولر"
+      ],
+      "note": "توحيد وتوزيع تعليمات وقواعد الوكلاء وإعدادات MCP من مصدر مركزي واحد إلى جميع المحررات تلقائياً.",
+      "trick": "Single-source .ruler/ directory compiling rules + MCP configs to every coding agent"
+    },
+    {
+      "id": "promptcairn",
+      "name": "PromptCairn",
+      "url": "https://promptcairn.com",
+      "kind": "web",
+      "asks": "yes",
+      "memory": "no",
+      "library": "no",
+      "claude": "none",
+      "free": "limited",
+      "oss": "no",
+      "status": "200",
+      "verified_at": "2026-12-01",
+      "aliases": [
+        "prompt cairn",
+        "برومبت كيرن"
+      ],
+      "note": "أداة ويب ناشئة تسأل سؤالاً واحداً في كل خطوة قبل صياغة البرومبت مع تقييم جودة من 0 إلى 100 وتنسيق XML/Markdown.",
+      "trick": "One-question-at-a-time guided clarification + deterministic 0-100 prompt quality rubric"
     }
   ],
   "dead_or_moved": [
@@ -2508,6 +2656,13 @@
       "reason": "DNS resolution failure (live check unreachable)",
       "replacement": "none",
       "verified_at": "2026-11-30"
+    },
+    {
+      "id": "dead-awesome-gemini-prompts",
+      "url": "https://awesomegeminiprompts.tech",
+      "reason": "Self-signed/invalid SSL certificate and persistent connection timeout on live check",
+      "replacement": "none",
+      "verified_at": "2026-12-01"
     }
   ]
 }
