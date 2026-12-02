@@ -236,11 +236,22 @@ class TestCowboyCLI(unittest.TestCase):
 
             installed_dir = fake_agy_root / "prompt-cowboy"
             repo_learned = fake_repo / "skills" / "prompt-cowboy" / "memory" / "learned.json"
+            agy_wf_dir = fake_agy_root.parent / "workflows"
+            oc_cmd_dir = fake_oc_root.parent / "commands"
+            cl_cmd_dir = fake_claude_root.parent / "commands"
+            agy_wf_dir.mkdir(parents=True, exist_ok=True)
+            oc_cmd_dir.mkdir(parents=True, exist_ok=True)
+            existing_wf = agy_wf_dir / "00-existing.md"
+            existing_oc_cmd = oc_cmd_dir / "new.md"
+            existing_wf.write_text("# Keep me\n", encoding="utf-8")
+            existing_oc_cmd.write_text("# Keep OpenCode cmd\n", encoding="utf-8")
 
             if os.name == "nt":
-                # 1) Install with -Link (default)
+                # 1) Install with -Link (default) installs Junctions + Antigravity workflows slash commands
                 p1 = run_ps("-Link")
                 self.assertEqual(p1.returncode, 0, msg=p1.stdout + p1.stderr)
+                self.assertTrue((agy_wf_dir / "cowboy.md").is_file())
+                self.assertTrue((agy_wf_dir / "cowboy-save.md").is_file())
                 for sub in ("memory", "library", "references"):
                     sub_path = installed_dir / sub
                     self.assertTrue(sub_path.exists())
@@ -276,10 +287,12 @@ class TestCowboyCLI(unittest.TestCase):
                 backups = list((fake_agy_root / ".backups").glob("prompt-cowboy_*"))
                 self.assertLessEqual(len(backups), 2)
 
-                # 5) Uninstall must leave fake_repo learned.json and SKILL.md completely untouched
+                # 5) Uninstall must leave fake_repo learned.json, SKILL.md, and existing sibling workflows untouched
                 pu = run_ps("-Uninstall")
                 self.assertEqual(pu.returncode, 0, msg=pu.stdout + pu.stderr)
                 self.assertFalse(installed_dir.exists())
+                self.assertFalse((agy_wf_dir / "cowboy.md").exists())
+                self.assertTrue(existing_wf.is_file())
                 self.assertTrue((fake_repo / "skills" / "prompt-cowboy" / "SKILL.md").is_file())
                 self.assertEqual(json.loads(repo_learned.read_text(encoding="utf-8"))["learned_axes"], ["SENTINEL_V11"])
             else:
@@ -287,7 +300,7 @@ class TestCowboyCLI(unittest.TestCase):
                 p_nonwin = run_ps("-Link")
                 self.assertNotEqual(p_nonwin.returncode, 0)
 
-            # 6) Install with -Copy (-Antigravity explicit + OpenCode/Claude -Commands), add nested template + local profile
+            # 6) Install with -Copy (-Antigravity explicit), add nested template + local profile
             pc1 = run_ps("-Copy", "-Antigravity")
             self.assertEqual(pc1.returncode, 0, msg=pc1.stdout + pc1.stderr)
             copy_learned = installed_dir / "memory" / "learned.json"
@@ -310,14 +323,22 @@ class TestCowboyCLI(unittest.TestCase):
             self.assertTrue(custom_tpl.is_file())
             self.assertTrue(nested_tpl.is_file())
 
-            # Optional -Commands on OpenCode & Claude
-            pc_cmd = run_ps("-Copy", "-OpenCode", "-Claude", "-Commands")
-            self.assertEqual(pc_cmd.returncode, 0, msg=pc_cmd.stdout + pc_cmd.stderr)
-            self.assertTrue((fake_oc_root.parent / "commands" / "cowboy.md").is_file())
-            self.assertTrue((fake_claude_root.parent / "commands" / "cowboy-save.md").is_file())
-            pu_cmd = run_ps("-Uninstall", "-OpenCode", "-Claude", "-Commands")
+            # -NoCommands skips command wrappers cleanly; default installs them on all 3 targets
+            pc_nocmd = run_ps("-Copy", "-OpenCode", "-Claude", "-NoCommands")
+            self.assertEqual(pc_nocmd.returncode, 0, msg=pc_nocmd.stdout + pc_nocmd.stderr)
+            self.assertFalse((oc_cmd_dir / "cowboy.md").exists())
+            self.assertFalse((cl_cmd_dir / "cowboy-save.md").exists())
+
+            pc_all = run_ps("-Copy", "-All")
+            self.assertEqual(pc_all.returncode, 0, msg=pc_all.stdout + pc_all.stderr)
+            self.assertTrue((agy_wf_dir / "cowboy.md").is_file())
+            self.assertTrue((oc_cmd_dir / "cowboy.md").is_file())
+            self.assertTrue((cl_cmd_dir / "cowboy-save.md").is_file())
+
+            pu_cmd = run_ps("-Uninstall", "-OpenCode", "-Claude")
             self.assertEqual(pu_cmd.returncode, 0)
-            self.assertFalse((fake_oc_root.parent / "commands" / "cowboy.md").exists())
+            self.assertFalse((oc_cmd_dir / "cowboy.md").exists())
+            self.assertTrue(existing_oc_cmd.is_file())
 
             if os.name == "nt":
                 # Switching -Copy -> -Link must emit explicit .backups warning
@@ -556,12 +577,23 @@ class TestCowboyCLI(unittest.TestCase):
                     env=env,
                 )
 
-            # 1) Copy mode across all flags must return 0 cleanly
+            # 1) Copy mode with --no-commands keeps commands/workflows clean; default installs them
+            agy_wf = fake_home / ".gemini" / "config" / "workflows"
+            oc_cmds = fake_xdg / "opencode" / "commands"
+            agy_wf.mkdir(parents=True, exist_ok=True)
+            oc_cmds.mkdir(parents=True, exist_ok=True)
+            (agy_wf / "existing-wf.md").write_text("# Keep\n", encoding="utf-8")
+            (oc_cmds / "existing-oc.md").write_text("# Keep\n", encoding="utf-8")
+
+            res_no_cmd = run_sh("--copy", "--opencode", "--no-commands")
+            self.assertEqual(res_no_cmd.returncode, 0, msg=res_no_cmd.stdout + res_no_cmd.stderr)
+            self.assertFalse((oc_cmds / "cowboy.md").exists())
+
             for flag in ("--antigravity", "--opencode", "--claude"):
                 res = run_sh("--copy", flag)
                 self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
 
-            # 2) Copy preservation of learned.json, user-profile.local.json, and nested user-templates
+            # 2) Copy preservation of learned.json, user-profile.local.json, and nested user-templates + default slash adapters
             agy_skill = fake_home / ".gemini" / "config" / "skills" / "prompt-cowboy"
             loc_prof = agy_skill / "memory" / "user-profile.local.json"
             loc_prof.write_text('{"bash_local": true}\n', encoding="utf-8")
@@ -569,17 +601,22 @@ class TestCowboyCLI(unittest.TestCase):
             nested_tpl.parent.mkdir(parents=True, exist_ok=True)
             nested_tpl.write_text("# Bash Sub Template\n", encoding="utf-8")
 
-            res_re = run_sh("--copy", "--all", "--commands")
+            res_re = run_sh("--copy", "--all")
             self.assertEqual(res_re.returncode, 0, msg=res_re.stdout + res_re.stderr)
             self.assertTrue(loc_prof.is_file())
             self.assertTrue(nested_tpl.is_file())
-            self.assertTrue((fake_xdg / "opencode" / "commands" / "cowboy.md").is_file())
+            self.assertTrue((agy_wf / "cowboy.md").is_file())
+            self.assertTrue((agy_wf / "cowboy-save.md").is_file())
+            self.assertTrue((oc_cmds / "cowboy.md").is_file())
             self.assertTrue((fake_home / ".claude" / "commands" / "cowboy-save.md").is_file())
 
-            # 3) Uninstall + empty-target uninstall both return 0
-            res_un = run_sh("--uninstall", "--all", "--commands")
+            # 3) Uninstall removes ONLY cowboy wrappers (keeps existing siblings) + empty-target uninstall returns 0
+            res_un = run_sh("--uninstall", "--all")
             self.assertEqual(res_un.returncode, 0, msg=res_un.stdout + res_un.stderr)
-            self.assertFalse((fake_xdg / "opencode" / "commands" / "cowboy.md").exists())
+            self.assertFalse((agy_wf / "cowboy.md").exists())
+            self.assertFalse((oc_cmds / "cowboy.md").exists())
+            self.assertTrue((agy_wf / "existing-wf.md").is_file())
+            self.assertTrue((oc_cmds / "existing-oc.md").is_file())
             res_empty = run_sh("--uninstall", "--all")
             self.assertEqual(res_empty.returncode, 0, msg=res_empty.stdout + res_empty.stderr)
 
@@ -589,10 +626,11 @@ class TestCowboyCLI(unittest.TestCase):
                 self.assertNotEqual(res_msys.returncode, 0)
                 self.assertIn("install.ps1", res_msys.stderr)
             else:
-                res_link = run_sh("--all", "--commands")
+                res_link = run_sh("--all")
                 self.assertEqual(res_link.returncode, 0, msg=res_link.stdout + res_link.stderr)
                 self.assertTrue((agy_skill / "memory").is_symlink())
-                self.assertEqual(run_sh("--uninstall", "--all", "--commands").returncode, 0)
+                self.assertTrue((agy_wf / "cowboy.md").is_file())
+                self.assertEqual(run_sh("--uninstall", "--all").returncode, 0)
 
 
 if __name__ == "__main__":

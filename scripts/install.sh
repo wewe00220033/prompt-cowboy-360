@@ -10,9 +10,13 @@ CLI_SRC="$REPO_ROOT/scripts/cowboy.py"
 COMMANDS_SRC="$REPO_ROOT/commands"
 SHARED_SUBDIRS=("memory" "library" "references")
 
-ANTIGRAVITY_ROOT="${HOME}/.gemini/config/skills"
-OPENCODE_ROOT="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
-CLAUDE_ROOT="${HOME}/.claude/skills"
+ANTIGRAVITY_ROOT="${ANTIGRAVITY_ROOT:-${HOME}/.gemini/config/skills}"
+OPENCODE_ROOT="${OPENCODE_ROOT:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills}"
+CLAUDE_ROOT="${CLAUDE_ROOT:-${HOME}/.claude/skills}"
+
+ANTIGRAVITY_WORKFLOWS_ROOT="${ANTIGRAVITY_WORKFLOWS_ROOT:-}"
+OPENCODE_COMMANDS_ROOT="${OPENCODE_COMMANDS_ROOT:-}"
+CLAUDE_COMMANDS_ROOT="${CLAUDE_COMMANDS_ROOT:-}"
 
 DO_AGY=0
 DO_OC=0
@@ -22,6 +26,7 @@ DO_UNINSTALL=0
 DO_LINK=0
 DO_COPY=0
 DO_COMMANDS=0
+DO_NO_COMMANDS=0
 
 TEMP_PRESERVE_DIRS=()
 cleanup_temp_dirs() {
@@ -42,9 +47,10 @@ for arg in "$@"; do
     --link) DO_LINK=1 ;;
     --copy) DO_COPY=1 ;;
     --commands) DO_COMMANDS=1 ;;
+    --no-commands) DO_NO_COMMANDS=1 ;;
     *)
       echo "Unknown option: $arg" >&2
-      echo "Usage: $0 [--antigravity] [--opencode] [--claude] [--all] [--link|--copy] [--commands] [--uninstall]" >&2
+      echo "Usage: $0 [--antigravity] [--opencode] [--claude] [--all] [--link|--copy] [--commands|--no-commands] [--uninstall]" >&2
       exit 1
       ;;
   esac
@@ -55,8 +61,16 @@ if [ "$DO_LINK" -eq 1 ] && [ "$DO_COPY" -eq 1 ]; then
   exit 1
 fi
 
+if [ "$DO_COMMANDS" -eq 1 ] && [ "$DO_NO_COMMANDS" -eq 1 ]; then
+  echo "Error: specify either --commands or --no-commands, not both." >&2
+  exit 1
+fi
+
 USE_LINK=1
 [ "$DO_COPY" -eq 1 ] && USE_LINK=0
+
+USE_COMMANDS=1
+[ "$DO_NO_COMMANDS" -eq 1 ] && USE_COMMANDS=0
 
 if [ "$DO_UNINSTALL" -eq 0 ] && [ "$USE_LINK" -eq 1 ]; then
   case "$(uname -s 2>/dev/null || true)" in
@@ -187,30 +201,58 @@ has_local_copy_data() {
   return 1
 }
 
+resolve_command_dir_for() {
+  local skills_base="$1"
+  local label="$2"
+  case "$label" in
+    "Antigravity")
+      if [ -n "$ANTIGRAVITY_WORKFLOWS_ROOT" ]; then
+        echo "$ANTIGRAVITY_WORKFLOWS_ROOT"
+      else
+        echo "$(dirname "$skills_base")/workflows"
+      fi
+      ;;
+    "OpenCode")
+      if [ -n "$OPENCODE_COMMANDS_ROOT" ]; then
+        echo "$OPENCODE_COMMANDS_ROOT"
+      else
+        echo "$(dirname "$skills_base")/commands"
+      fi
+      ;;
+    "Claude Code")
+      if [ -n "$CLAUDE_COMMANDS_ROOT" ]; then
+        echo "$CLAUDE_COMMANDS_ROOT"
+      else
+        echo "$(dirname "$skills_base")/commands"
+      fi
+      ;;
+    *)
+      echo "$(dirname "$skills_base")/commands"
+      ;;
+  esac
+}
+
 install_commands_for() {
   local skills_base="$1"
   local label="$2"
-  [ "$DO_COMMANDS" -eq 1 ] || return 0
-  if [ "$label" = "Antigravity" ] || [ ! -d "$COMMANDS_SRC" ]; then
-    return 0
-  fi
+  [ "$USE_COMMANDS" -eq 1 ] || return 0
+  [ -d "$COMMANDS_SRC" ] || return 0
   local cmd_dir
-  cmd_dir="$(dirname "$skills_base")/commands"
+  cmd_dir="$(resolve_command_dir_for "$skills_base" "$label")"
   mkdir -p "$cmd_dir"
   local f
   for f in cowboy.md cowboy-save.md; do
     [ -f "$COMMANDS_SRC/$f" ] && cp "$COMMANDS_SRC/$f" "$cmd_dir/$f"
   done
-  echo "[prompt-cowboy] Installed optional commands ($label) -> $cmd_dir"
+  echo "[prompt-cowboy] Installed slash commands ($label) -> $cmd_dir"
 }
 
 uninstall_commands_for() {
   local skills_base="$1"
   local label="$2"
-  [ "$DO_COMMANDS" -eq 1 ] || return 0
-  [ "$label" = "Antigravity" ] && return 0
+  [ "$USE_COMMANDS" -eq 1 ] || return 0
   local cmd_dir
-  cmd_dir="$(dirname "$skills_base")/commands"
+  cmd_dir="$(resolve_command_dir_for "$skills_base" "$label")"
   rm -f "$cmd_dir/cowboy.md" "$cmd_dir/cowboy-save.md"
 }
 

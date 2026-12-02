@@ -8,9 +8,13 @@ param(
     [switch]$Link,
     [switch]$Copy,
     [switch]$Commands,
+    [switch]$NoCommands,
     [string]$AntigravityRoot = (Join-Path $HOME ".gemini\config\skills"),
     [string]$OpenCodeRoot = $(if ($env:XDG_CONFIG_HOME) { Join-Path $env:XDG_CONFIG_HOME "opencode\skills" } else { Join-Path $HOME ".config\opencode\skills" }),
-    [string]$ClaudeRoot = (Join-Path $HOME ".claude\skills")
+    [string]$ClaudeRoot = (Join-Path $HOME ".claude\skills"),
+    [string]$AntigravityWorkflowsRoot = "",
+    [string]$OpenCodeCommandsRoot = "",
+    [string]$ClaudeCommandsRoot = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -18,7 +22,12 @@ $ErrorActionPreference = "Stop"
 if ($Link -and $Copy) {
     throw "Specify either -Link or -Copy, not both."
 }
+if ($Commands -and $NoCommands) {
+    throw "Specify either -Commands or -NoCommands, not both."
+}
+
 $UseLink = -not $Copy
+$UseCommands = -not $NoCommands
 
 $isWindowsHost = ($env:OS -eq "Windows_NT") -or ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT)
 if ($UseLink -and (-not $Uninstall) -and (-not $isWindowsHost)) {
@@ -162,10 +171,20 @@ function Test-HasLocalCopyData([string]$Dst) {
     return $false
 }
 
+function Resolve-CommandsDir([string]$SkillsBase, [string]$Label) {
+    if ($Label -eq "Antigravity") {
+        if ($AntigravityWorkflowsRoot) { return $AntigravityWorkflowsRoot }
+        return (Join-Path (Split-Path -Parent $SkillsBase) "workflows")
+    }
+    if ($Label -eq "OpenCode" -and $OpenCodeCommandsRoot) { return $OpenCodeCommandsRoot }
+    if ($Label -eq "Claude Code" -and $ClaudeCommandsRoot) { return $ClaudeCommandsRoot }
+    return (Join-Path (Split-Path -Parent $SkillsBase) "commands")
+}
+
 function Install-CommandsTarget([string]$SkillsBase, [string]$Label) {
-    if (-not $Commands) { return }
-    if (($Label -eq "Antigravity") -or (-not (Test-Path -LiteralPath $CommandsSrc))) { return }
-    $cmdDir = Join-Path (Split-Path -Parent $SkillsBase) "commands"
+    if (-not $UseCommands) { return }
+    if (-not (Test-Path -LiteralPath $CommandsSrc)) { return }
+    $cmdDir = Resolve-CommandsDir -SkillsBase $SkillsBase -Label $Label
     New-Item -ItemType Directory -Path $cmdDir -Force | Out-Null
     foreach ($fname in @("cowboy.md", "cowboy-save.md")) {
         $srcFile = Join-Path $CommandsSrc $fname
@@ -173,13 +192,12 @@ function Install-CommandsTarget([string]$SkillsBase, [string]$Label) {
             Copy-Item -LiteralPath $srcFile -Destination (Join-Path $cmdDir $fname) -Force
         }
     }
-    Write-Host "[prompt-cowboy] Installed optional commands ($Label) -> $cmdDir"
+    Write-Host "[prompt-cowboy] Installed slash commands ($Label) -> $cmdDir"
 }
 
 function Uninstall-CommandsTarget([string]$SkillsBase, [string]$Label) {
-    if (-not $Commands) { return }
-    if ($Label -eq "Antigravity") { return }
-    $cmdDir = Join-Path (Split-Path -Parent $SkillsBase) "commands"
+    if (-not $UseCommands) { return }
+    $cmdDir = Resolve-CommandsDir -SkillsBase $SkillsBase -Label $Label
     foreach ($fname in @("cowboy.md", "cowboy-save.md")) {
         $dstFile = Join-Path $cmdDir $fname
         if (Test-Path -LiteralPath $dstFile) {

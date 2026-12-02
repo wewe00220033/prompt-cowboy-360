@@ -46,7 +46,7 @@ jobs:
           bash scripts/install.sh --antigravity
           bash scripts/install.sh --opencode
           bash scripts/install.sh --claude
-          bash scripts/install.sh --all --commands
-          bash scripts/install.sh --copy --all
-          bash scripts/install.sh --uninstall --all --commands
+          bash scripts/install.sh --all
+          bash scripts/install.sh --copy --all --no-commands
           bash scripts/install.sh --uninstall --all
+          bash scripts/install.sh --uninstall --all --no-commands
